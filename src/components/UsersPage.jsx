@@ -7,9 +7,18 @@ const UsersPage = () => {
 
   useEffect(() => {
     const fetchUsers = async () => {
-      const snap = await getDocs(collection(db, "users"));
-      setUsers(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const snap = await getDocs(
+        collection(db, "charex", "main", "users")
+      );
+
+      setUsers(
+        snap.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }))
+      );
     };
+
     fetchUsers();
   }, []);
 
@@ -25,8 +34,9 @@ const UsersPage = () => {
             <th className="p-2 border">Role</th>
           </tr>
         </thead>
+
         <tbody>
-          {users.map(u => (
+          {users.map((u) => (
             <tr key={u.id}>
               <td className="p-2 border">{u.name || "N/A"}</td>
               <td className="p-2 border">{u.email}</td>

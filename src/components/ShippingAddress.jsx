@@ -11,6 +11,12 @@ import CredentialsModal from "./CredentialsModal"; // <- reusable modal
 import { useNavigate } from "react-router-dom";
 import { useMyContext } from "../Context/MyContext";
 
+// ✅ CHAREX FIRESTORE PATH
+// All shipping profile reads and writes are stored under:
+// charex/main/users/{uid}
+const charexUserRef = (uid) =>
+  doc(db, "charex", "main", "users", uid);
+
 // ✅ helpers
 const onlyDigits = (s) => String(s || "").replace(/\D/g, "");
 
@@ -75,7 +81,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
     (async () => {
       setLoadingProfile(true);
       try {
-        const userRef = doc(db, "users", currentUser.uid);
+        const userRef = charexUserRef(currentUser.uid);
         const snap = await getDoc(userRef);
 
         if (snap.exists()) {
@@ -216,7 +222,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
           const newUser = userCredential.user;
           userId = newUser.uid;
 
-          const userRef = doc(db, "users", userId);
+          const userRef = charexUserRef(userId);
 
           await setDoc(
             userRef,
@@ -244,7 +250,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
         }
       } else {
         // Existing user: just save shipping info
-        const userRef = doc(db, "users", userId);
+        const userRef = charexUserRef(userId);
 
         await setDoc(userRef, { shippingAddress: payload }, { merge: true });
 
@@ -272,7 +278,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
         <div className="bg-white p-6 sm:p-8 rounded-2xl w-full max-w-md sm:max-w-lg md:max-w-2xl shadow-lg relative overflow-y-auto max-h-[90vh]">
           <button
             onClick={handleClose}
-            className="absolute top-4 right-4 text-gray-500 hover:text-red-500 text-2xl font-bold"
+            className="absolute top-4 right-4 text-gray-500 hover:text-purple-600 text-2xl font-bold"
             type="button"
           >
             ✕
@@ -292,7 +298,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
               value={formData.title}
               onChange={handleChange}
               required
-              className="border p-3 rounded-lg"
+              className="border p-3 rounded-lg outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
             />
 
             <input
@@ -301,7 +307,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
               value={formData.firstName}
               onChange={handleChange}
               required
-              className="border p-3 rounded-lg"
+              className="border p-3 rounded-lg outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
             />
 
             <input
@@ -310,7 +316,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
               value={formData.lastName}
               onChange={handleChange}
               required
-              className="border p-3 rounded-lg"
+              className="border p-3 rounded-lg outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
             />
 
             <input
@@ -319,7 +325,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
               value={formData.phone}
               onChange={handleChange}
               required
-              className="border p-3 rounded-lg"
+              className="border p-3 rounded-lg outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
             />
 
             <input
@@ -329,7 +335,7 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
               value={formData.email}
               onChange={handleChange}
               required
-              className="border p-3 rounded-lg sm:col-span-2"
+              className="border p-3 rounded-lg sm:col-span-2 outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
             />
 
             {/* ✅ FULL ADDRESS (replaces City + State) */}
@@ -340,13 +346,13 @@ const ShippingAddress = ({ user, onClose, onSuccess }) => {
               onChange={handleChange}
               required
               rows={3}
-              className="border p-3 rounded-lg sm:col-span-2"
+              className="border p-3 rounded-lg sm:col-span-2 outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
             />
 
             <div className="sm:col-span-2 mt-6">
               <button
                 type="submit"
-                className="w-full bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold transition"
+                className="w-full bg-purple-700 hover:bg-purple-800 text-white py-3 rounded-lg font-semibold transition"
                 disabled={saving || loadingProfile}
               >
                 {saving ? "Saving..." : "Save Shipping Address"}

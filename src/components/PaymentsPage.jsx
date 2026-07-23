@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState, useEffect, useCallback } from "react"
 import { useMyContext } from "../Context/MyContext";
 import { toast } from "react-toastify";
 import { IoClose } from "react-icons/io5";
-import { useNavigate } from "react-router-dom";
 import { db } from "../firebase";
 import {
   doc,
@@ -21,7 +20,6 @@ const PaymentsComponent = () => {
     closeAllDashboardModals,
   } = useMyContext();
 
-  const navigate = useNavigate();
 
   const [fromDate, setFromDate] = useState(null);
   const [toDate, setToDate] = useState(null);
@@ -567,7 +565,7 @@ const PaymentsComponent = () => {
 
     return (
       String(order?.orderPath || "").trim() ||
-      (userId && orderId ? `users/${userId}/orders/${orderId}` : "")
+      (userId && orderId ? `charex/main/users/${userId}/orders/${orderId}` : "")
     );
   };
 
@@ -1254,7 +1252,7 @@ const PaymentsComponent = () => {
       const effectiveOrderPath =
         String(o?.orderPath || "").trim() ||
         guessedPath ||
-        (o?.userId ? `users/${o.userId}/orders/${orderId}` : "");
+        (o?.userId ? `charex/main/users/${o.userId}/orders/${orderId}` : "");
 
       const orderDocRef = docRefFromPath(effectiveOrderPath);
       if (!orderDocRef) return toast.error("Order path invalid");
@@ -1535,7 +1533,7 @@ const PaymentsComponent = () => {
       const effectiveOrderPath =
         String(o?.orderPath || "").trim() ||
         guessedPath ||
-        (o?.userId ? `users/${o.userId}/orders/${orderId}` : "");
+        (o?.userId ? `charex/main/users/${o.userId}/orders/${orderId}` : "");
 
       const bal = o?.balancePayment || {};
       const balEnabled = !!bal?.enabled;
@@ -1594,6 +1592,7 @@ const PaymentsComponent = () => {
           vNUBAN,
           vaNuban: vNUBAN,
           orderPath: effectiveOrderPath,
+          firestoreNamespace: "charex/main",
           startDate,
           endDate,
           markPaid,
@@ -1838,7 +1837,7 @@ const PaymentsComponent = () => {
       const effectiveOrderPath =
         String(o?.orderPath || "").trim() ||
         guessedPath ||
-        (o?.userId ? `users/${o.userId}/orders/${orderId}` : "");
+        (o?.userId ? `charex/main/users/${o.userId}/orders/${orderId}` : "");
 
       const orderDocRef = docRefFromPath(effectiveOrderPath);
       if (!orderDocRef) return toast.error("Order path invalid");
@@ -1905,7 +1904,7 @@ const PaymentsComponent = () => {
       const effectiveOrderPath =
         String(o?.orderPath || "").trim() ||
         guessedPath ||
-        (o?.userId ? `users/${o.userId}/orders/${orderId}` : "");
+        (o?.userId ? `charex/main/users/${o.userId}/orders/${orderId}` : "");
 
       const orderDocRef = docRefFromPath(effectiveOrderPath);
       if (!orderDocRef) return toast.error("Order path invalid");
@@ -2141,7 +2140,7 @@ const PaymentsComponent = () => {
 
           const orderPath =
             String(order?.orderPath || "").trim() ||
-            (userId && orderId ? `users/${userId}/orders/${orderId}` : "");
+            (userId && orderId ? `charex/main/users/${userId}/orders/${orderId}` : "");
 
           const orderDocRef = docRefFromPath(orderPath);
           const fee = Number(getShipmentFee(order) || 0);
@@ -2556,6 +2555,7 @@ const PaymentsComponent = () => {
             paymentType: "shipment",
             orderId,
             orderPath,
+            firestoreNamespace: "charex/main",
             amount: fee,
             total: fee,
             totalAmount: fee,
@@ -2614,7 +2614,7 @@ const PaymentsComponent = () => {
                 bulkToggleLoading || bulkEligibleOrders.length === 0
                   ? "bg-gray-400"
                   : bulkAllToggleState
-                  ? "bg-red-700 hover:bg-red-800"
+                  ? "bg-red-700 hover:bg-purple-900"
                   : "bg-purple-700 hover:bg-purple-800"
               }`}
             >
@@ -2892,7 +2892,7 @@ const PaymentsComponent = () => {
         ) : (
           <div className="table-container overflow-x-auto w-full">
             <table className="min-w-[2150px] w-full border border-gray-200 rounded-xl overflow-hidden">
-              <thead className="bg-gradient-to-r from-red-600 to-red-500 text-white">
+              <thead className="bg-gradient-to-r from-purple-700 to-green-600 text-white">
                 <tr>
                   <th className="p-3 text-left">SN</th>
                   <th className="p-3 text-left">Order ID</th>
@@ -3070,7 +3070,7 @@ const PaymentsComponent = () => {
                               String(o?.tracking?.stage || o?.trackingStage || "").trim()
                             );
                           }}
-                          className="bg-red-500 text-white px-3 py-2 rounded text-xs font-semibold"
+                          className="bg-purple-700 text-white px-3 py-2 rounded text-xs font-semibold"
                         >
                           View/Print
                         </button>
@@ -3150,7 +3150,7 @@ const PaymentsComponent = () => {
                   return (
                     <>
                       <div ref={printReceiptRef} style={{ textAlign: "center" }}>
-                        <h3>IMPORT WITH BLISS</h3>
+                        <h3>CHAREX</h3>
                         <p>0703 338 9736</p>
                         <p>44 Lumac Street, Satellite Town, Lagos</p>
 
@@ -3401,7 +3401,7 @@ const PaymentsComponent = () => {
                                   bulkToggleLoading || bulkEligibleOrders.length === 0
                                     ? "bg-gray-400"
                                     : bulkAllToggleState
-                                    ? "bg-red-700 hover:bg-red-800"
+                                    ? "bg-red-700 hover:bg-purple-900"
                                     : "bg-purple-900 hover:bg-purple-950"
                                 }`}
                               >
@@ -3481,7 +3481,7 @@ const PaymentsComponent = () => {
                       <button
                         type="button"
                         onClick={closeEverything}
-                        className="mt-3 w-full py-2 rounded bg-red-600 text-white font-semibold"
+                        className="mt-3 w-full py-2 rounded bg-purple-700 text-white font-semibold"
                       >
                         Close
                       </button>

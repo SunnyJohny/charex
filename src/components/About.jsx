@@ -13,36 +13,82 @@ const servicesData = [
   {
     icon: FaTruck,
     title: "Swift Delivery",
-    description: "We import and deliver quality products directly to your doorstep.",
+    description:
+      "We deliver quality products safely and conveniently to your doorstep.",
   },
   {
     icon: FaStore,
     title: "Wholesale & Retail",
-    description: "Supplying both individuals and businesses with reliable products at affordable prices.",
+    description:
+      "Supplying individuals and businesses with reliable products at affordable prices.",
   },
   {
     icon: FaHandshake,
     title: "Corporate Supply",
-    description: "Your reliable partner for bulk product supplies to hotels, restaurants, and caterers.",
+    description:
+      "Your trusted partner for bulk product supplies to hotels, restaurants, offices, and businesses.",
   },
   {
     icon: FaBoxOpen,
     title: "Quality Products",
-    description: "Only top-grade, durable products you can trust.",
+    description:
+      "Carefully selected, durable, and dependable products you can trust.",
   },
   {
     icon: FaShoppingBasket,
     title: "Affordable Pricing",
-    description: "Premium products at prices that suit every budget.",
+    description:
+      "Quality products at competitive prices designed to suit every budget.",
   },
 ];
 
 const iconAnimations = [
-  { animate: { x: [0, -10, 10, -10, 10, 0], transition: { repeat: Infinity, duration: 2 } } },
-  { animate: { y: [0, -10, 0], transition: { repeat: Infinity, duration: 1.5 } } },
-  { animate: { scale: [1, 1.2, 1], transition: { repeat: Infinity, duration: 1.8 } } },
-  { animate: { rotate: [0, 10, -10, 10, -10, 0], transition: { repeat: Infinity, duration: 2.5 } } },
-  { animate: { opacity: [0.8, 1, 0.8], y: [0, -5, 0], transition: { repeat: Infinity, duration: 2.2 } } },
+  {
+    animate: {
+      x: [0, -10, 10, -10, 10, 0],
+      transition: {
+        repeat: Infinity,
+        duration: 2,
+      },
+    },
+  },
+  {
+    animate: {
+      y: [0, -10, 0],
+      transition: {
+        repeat: Infinity,
+        duration: 1.5,
+      },
+    },
+  },
+  {
+    animate: {
+      scale: [1, 1.2, 1],
+      transition: {
+        repeat: Infinity,
+        duration: 1.8,
+      },
+    },
+  },
+  {
+    animate: {
+      rotate: [0, 10, -10, 10, -10, 0],
+      transition: {
+        repeat: Infinity,
+        duration: 2.5,
+      },
+    },
+  },
+  {
+    animate: {
+      opacity: [0.8, 1, 0.8],
+      y: [0, -5, 0],
+      transition: {
+        repeat: Infinity,
+        duration: 2.2,
+      },
+    },
+  },
 ];
 
 const AboutUs = () => {
@@ -56,10 +102,12 @@ const AboutUs = () => {
       {/* Title Section */}
       <div className="mb-12 text-center">
         <h2 className="text-4xl font-extrabold text-gray-800 mb-4 tracking-tight">
-          About Import With Bliss
+          About CHAREX
         </h2>
+
         <p className="text-sm text-gray-500">
-          Home &gt; <span className="text-red-500 font-bold">About Us</span>
+          Home &gt;{" "}
+          <span className="text-[#7b2cbf] font-bold">About Us</span>
         </p>
       </div>
 
@@ -69,7 +117,7 @@ const AboutUs = () => {
         <div>
           <img
             src="/images/IMG-20250930-WA0043.jpg"
-            alt="About Import With Bliss"
+            alt="About CHAREX"
             className="w-full h-auto rounded-lg shadow-lg object-cover"
           />
         </div>
@@ -77,19 +125,22 @@ const AboutUs = () => {
         {/* Description */}
         <div>
           <p className="text-lg text-gray-700 leading-relaxed mb-6">
-            <strong className="text-red-500">Import With Bliss</strong> is your trusted
-            source for premium products. We specialize in importing,
-            supplying, and delivering durable items designed to meet everyday
-            and business needs.
+            <strong className="text-[#7b2cbf]">CHAREX</strong> is your trusted
+            shopping destination for quality and affordable products. We provide
+            carefully selected items designed to meet the everyday needs of
+            individuals, families, and businesses.
           </p>
+
           <p className="text-lg text-gray-700 leading-relaxed mb-6">
-            From households to hotels and restaurants, our mission is to provide
-            affordable, high-quality products while ensuring a smooth and
-            professional supply experience. We don’t just deliver items — we
-            deliver reliability and satisfaction.
+            From household appliances and fashion items to furniture,
+            electronics, perfumes, school essentials, and more, our goal is to
+            make shopping simple, convenient, and reliable. At CHAREX, we do not
+            just sell products — we deliver value, trust, and customer
+            satisfaction.
           </p>
-          <p className="text-lg text-red-600 font-semibold italic">
-            ...where quality meets affordability.
+
+          <p className="text-lg text-[#45a864] font-semibold italic">
+            Shop Smart. Save More. Smile More.
           </p>
         </div>
       </div>
@@ -97,18 +148,31 @@ const AboutUs = () => {
       {/* Services */}
       <div className="text-center mb-10">
         <h2 className="text-3xl font-bold mb-6">Our Services</h2>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {servicesData.map((service, index) => {
             const IconComponent = service.icon;
+
             return (
-              <div key={index} className="bg-white shadow-md rounded-lg p-6">
+              <div
+                key={index}
+                className="bg-gradient-to-b from-white to-[#faf7ff] border border-gray-100 shadow-md rounded-xl p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-[#7b2cbf]/40"
+              >
                 <motion.div
                   className="flex justify-center mb-4"
-                  animate={iconAnimations[index % iconAnimations.length].animate}
+                  animate={
+                    iconAnimations[index % iconAnimations.length].animate
+                  }
                 >
-                  <IconComponent size={40} className="text-red-500" />
+                  <div className="w-16 h-16 rounded-full bg-[#f4eaff] flex items-center justify-center">
+                    <IconComponent size={40} className="text-[#7b2cbf]" />
+                  </div>
                 </motion.div>
-                <h3 className="text-xl font-bold mb-2">{service.title}</h3>
+
+                <h3 className="text-xl font-bold mb-2 text-gray-800">
+                  {service.title}
+                </h3>
+
                 <p className="text-gray-600">{service.description}</p>
               </div>
             );
@@ -120,18 +184,25 @@ const AboutUs = () => {
       <h3 className="text-3xl font-bold text-gray-900 text-center uppercase tracking-wide mb-8">
         Our Vision & Mission
       </h3>
+
       <div>
-        <h4 className="text-2xl font-semibold text-gray-800 mb-4">Vision</h4>
-        <p className="text-lg text-gray-700 bg-gradient-to-r from-gray-100 via-gray-50 to-gray-100 p-4 border-l-4 border-gray-800 rounded-lg shadow-md mb-8">
-          To be the leading brand in product importation and supply,
-          making quality products accessible to every home and business.
+        <h4 className="text-2xl font-semibold text-gray-800 mb-4">
+          Vision
+        </h4>
+
+        <p className="text-lg text-gray-700 bg-gradient-to-r from-[#faf7ff] via-white to-[#f4fff7] p-4 border-l-4 border-[#7b2cbf] rounded-lg shadow-md mb-8">
+          To become a trusted shopping brand that makes quality and affordable
+          products easily accessible to individuals, families, and businesses.
         </p>
 
-        <h4 className="text-2xl font-semibold text-gray-800 mb-4">Mission</h4>
-        <p className="text-lg text-gray-700 bg-gradient-to-r from-gray-100 via-gray-50 to-gray-100 p-4 border-l-4 border-gray-800 rounded-lg shadow-md">
-          To provide durable, affordable, and stylish products with
-          seamless delivery services, ensuring customer satisfaction and trust
-          in every transaction.
+        <h4 className="text-2xl font-semibold text-gray-800 mb-4">
+          Mission
+        </h4>
+
+        <p className="text-lg text-gray-700 bg-gradient-to-r from-[#faf7ff] via-white to-[#f4fff7] p-4 border-l-4 border-[#45a864] rounded-lg shadow-md">
+          To provide quality, affordable, and reliable products through a
+          convenient shopping experience, dependable delivery, and excellent
+          customer service.
         </p>
       </div>
 
@@ -146,18 +217,28 @@ const AboutUs = () => {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
             {comments.map((comment, index) => (
-              <div key={index} className="bg-white p-6 rounded-lg shadow-md">
+              <div
+                key={index}
+                className="bg-white p-6 rounded-lg shadow-md"
+              >
                 <img
                   src={comment.photoURL || "/images/default-user.jpg"}
                   alt={comment.name || "Anonymous"}
                   className="w-16 h-16 rounded-full object-cover mb-4"
                 />
-                <p className="text-gray-700 italic mb-4">“{comment.text}”</p>
+
+                <p className="text-gray-700 italic mb-4">
+                  “{comment.text}”
+                </p>
+
                 <h4 className="text-lg font-semibold text-gray-800">
                   {comment.name || "Anonymous"}
                 </h4>
+
                 {comment.phone && (
-                  <p className="text-sm text-gray-600">📞 {comment.phone}</p>
+                  <p className="text-sm text-gray-600">
+                    📞 {comment.phone}
+                  </p>
                 )}
               </div>
             ))}

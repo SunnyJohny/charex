@@ -10,18 +10,22 @@ import foodData from "../data/foodData";
 import { useMyContext } from "../Context/MyContext";
 
 const Hero = () => {
-  const { cookingitems } = useMyContext();
+  const { cookingitems = [] } = useMyContext();
   const swiperRef = useRef(null);
 
-  // ✅ Combine local + context items
-  const slides = [foodData[0], ...cookingitems];
+  // Combine local and context items
+  const slides = [foodData[0], ...cookingitems].filter(Boolean);
 
-  // ✅ Force autoplay to start as soon as component mounts
+  // Force autoplay to start as soon as the component mounts
   useEffect(() => {
-    if (swiperRef.current) {
+    if (
+      swiperRef.current &&
+      swiperRef.current.autoplay &&
+      typeof swiperRef.current.autoplay.start === "function"
+    ) {
       swiperRef.current.autoplay.start();
     }
-  }, [slides]);
+  }, [slides.length]);
 
   return (
     <div className="relative" id="home">
@@ -33,22 +37,30 @@ const Hero = () => {
         effect="fade"
         fadeEffect={{ crossFade: true }}
         autoplay={{
-          delay: 5000, // wait 5s
+          delay: 5000,
           disableOnInteraction: false,
         }}
-        speed={1500} // fade duration
-        loop={true}
-        onSwiper={(swiper) => (swiperRef.current = swiper)} // ✅ capture swiper instance
+        speed={1500}
+        loop={slides.length > 1}
+        onSwiper={(swiper) => {
+          swiperRef.current = swiper;
+        }}
         className="h-96"
       >
         {slides.map((equipment, index) => (
-          <SwiperSlide key={equipment.id || index} className="relative group">
+          <SwiperSlide
+            key={equipment?.id || index}
+            className="relative group"
+          >
             {/* Background Image */}
             <img
-              src={equipment.image}
-              alt={equipment.name || "slide"}
+              src={equipment?.image}
+              alt={equipment?.name || "CHAREX slide"}
               className="w-full h-full object-cover"
             />
+
+            {/* Dark Overlay */}
+            <div className="absolute inset-0 bg-black/30" />
 
             {/* Overlay Content */}
             <div className="absolute inset-0 flex flex-col items-center justify-center p-4 z-10">
@@ -56,28 +68,47 @@ const Hero = () => {
                 <div className="relative text-center">
                   <h1 className="text-white text-4xl md:text-6xl font-extrabold mb-4 drop-shadow-lg">
                     Welcome to <br />
-                    <span className="text-red-600 font-extrabold tracking-wider drop-shadow-md italic funky-font">
-                      ImportWithBliss
+                    <span className="text-[#7b2cbf] font-extrabold tracking-wider drop-shadow-md italic funky-font">
+                      CHAREX
                     </span>
                   </h1>
+
                   <p className="text-white text-lg md:text-2xl italic tracking-wide font-medium drop-shadow-md">
-                    ...where <span className="text-red-500 font-semibold">quality</span> meets{" "}
-                    <span className="text-red-500 font-semibold">affordability</span>.
+                    Shop
+                    <span className="text-[#45c46f] font-semibold">
+                      {" "}Smart.
+                    </span>
+                    {" "}Save
+                    <span className="text-[#45c46f] font-semibold">
+                      {" "}More.
+                    </span>
+                    {" "}Smile
+                    <span className="text-[#45c46f] font-semibold">
+                      {" "}More.
+                    </span>
                   </p>
                 </div>
               ) : (
-                <h2 className="text-4xl font-extrabold mb-6 leading-tight text-[#de5c50] font-Moserate, sans-serif">
-                  {equipment.name}
-                </h2>
-              )}
+                <>
+                  <h2 className="text-4xl md:text-5xl font-extrabold mb-4 text-[#7b2cbf] drop-shadow-lg text-center">
+                    {equipment?.name}
+                  </h2>
 
-              {/* Shop Now Button (not for first slide) */}
-              {index !== 0 && (
-                <Link to="cookingitems" spy={true} smooth={true} offset={-70} duration={500}>
-                  <button className="px-6 py-2 border-2 border-red-500 text-red-500 bg-transparent rounded-full hover:bg-red-500 hover:text-white hover:scale-105 transition-transform duration-300 shadow-md">
-                    Shop Now
-                  </button>
-                </Link>
+                  <Link
+                    to="cookingitems"
+                    spy={true}
+                    smooth={true}
+                    offset={-70}
+                    duration={500}
+                  >
+                    <button
+                      type="button"
+                      className="px-8 py-3 bg-[#7b2cbf] text-white rounded-full font-semibold shadow-lg hover:bg-[#6622a3] hover:scale-105 transition-all duration-300"
+                    >
+                      Shop Now
+                    </button>
+                  </Link>
+                </>
               )}
             </div>
           </SwiperSlide>

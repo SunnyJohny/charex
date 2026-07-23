@@ -63,7 +63,7 @@ function App() {
         <Route
           path="/"
           element={
-            <div className="bg-red-100 pt-28 md:pt-28 pb-20">
+            <div className="bg-purple-100 pt-28 md:pt-28 pb-20">
               <Hero />
               <HomeCategorySlider />
               <Dishes />

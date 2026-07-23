@@ -211,13 +211,13 @@ const CartItem = ({
           <div className="flex gap-3">
             <FaHeart
               className={`cursor-pointer text-lg ${
-                isWished ? "text-red-500" : "text-gray-400"
+                isWished ? "text-purple-600" : "text-gray-400"
               }`}
               onClick={() => toggleWishlist({ id, name, price, image })}
             />
             <FaTrash
               onClick={() => removeFromCart(id, selectedColor, selectedSize)}
-              className="text-gray-500 hover:text-red-600 cursor-pointer text-lg"
+              className="text-gray-500 hover:text-purple-700 cursor-pointer text-lg"
             />
           </div>
         </div>
@@ -225,7 +225,7 @@ const CartItem = ({
         <div className="flex items-center border rounded mt-3 w-fit">
           <button
             onClick={() => decreaseQuantity(id, selectedColor, selectedSize)}
-            className="px-2 text-gray-600 hover:text-red-500"
+            className="px-2 text-gray-600 hover:text-purple-600"
           >
             <FaMinus />
           </button>
@@ -401,7 +401,7 @@ const Cart = () => {
           </span>
         </h2>
         <button onClick={toggleCart}>
-          <FaTimes className="text-2xl text-gray-600 hover:text-red-500" />
+          <FaTimes className="text-2xl text-gray-600 hover:text-purple-600" />
         </button>
       </div>
 
@@ -455,7 +455,7 @@ const Cart = () => {
                       toast.info("🧹 Cart cleared successfully!");
                     }
                   }}
-                  className="flex-1 border border-red-500 text-red-500 font-semibold py-3 rounded-lg hover:bg-red-50 transition"
+                  className="flex-1 border border-purple-600 text-purple-600 font-semibold py-3 rounded-lg hover:bg-purple-50 transition"
                 >
                   Clear Cart
                 </button>
@@ -465,7 +465,7 @@ const Cart = () => {
                     toggleCart();
                     navigate("/checkout");
                   }}
-                  className="flex-1 bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-lg transition"
+                  className="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 rounded-lg transition"
                 >
                   Proceed to Checkout
                 </button>

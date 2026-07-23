@@ -6,6 +6,19 @@ import { useNavigate } from "react-router-dom";
 import { db } from "../firebase";
 import { doc, getDoc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "firebase/firestore";
 
+// ------------------------------------------------------------
+// ✅ CHAREX FIRESTORE ORDER PATH
+// ------------------------------------------------------------
+// Orders are stored at:
+// charex/main/users/{uid}/orders/{orderId}
+const getCharexOrderPath = (userId, orderId) => {
+  const uid = String(userId || "").trim();
+  const oid = String(orderId || "").trim();
+
+  if (!uid || !oid) return "";
+  return `charex/main/users/${uid}/orders/${oid}`;
+};
+
 const OrdersTable = ({ onClose }) => {
   const {
     orders = [],
@@ -140,7 +153,7 @@ const OrdersTable = ({ onClose }) => {
 
   const hardGoCheckout = useCallback((urlPath, payload) => {
     try {
-      sessionStorage.setItem("checkout_payload", JSON.stringify(payload || {}));
+      sessionStorage.setItem("charex_checkout_payload", JSON.stringify(payload || {}));
     } catch {}
 
     try {
@@ -700,7 +713,7 @@ const OrdersTable = ({ onClose }) => {
         while ((node = walker.nextNode())) {
           const text = (node.textContent || "").trim();
           if (!text) continue;
-          if (text.includes("Thank you for your patronage")) {
+          if (text.includes("Thank you for shopping with CHAREX")) {
             // find parent element to stop after
             const el = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
             if (!el) return true;
@@ -753,7 +766,7 @@ const OrdersTable = ({ onClose }) => {
         <html>
           <head>
             <meta name="viewport" content="width=device-width,initial-scale=1" />
-            <title>Receipt</title>
+            <title>CHAREX Receipt</title>
             <style>${css}</style>
           </head>
           <body>
@@ -1038,11 +1051,15 @@ const OrdersTable = ({ onClose }) => {
     const orderId = String(order?.id || "").trim();
     const userId = String(order?.userId || "").trim();
 
-    const orderPath =
-      String(order?.orderPath || "").trim() ||
-      (userId && orderId ? `users/${userId}/orders/${orderId}` : "");
+    const storedPath = String(order?.orderPath || "").trim();
 
-    return orderPath;
+    // Accept an already-correct CHAREX path. If an old users/{uid}/orders/{id}
+    // path is found on a legacy order, rebuild it using the new CHAREX structure.
+    if (storedPath.startsWith("charex/main/users/")) {
+      return storedPath;
+    }
+
+    return getCharexOrderPath(userId, orderId);
   };
 
   const patchOrderEverywhere = useCallback((orderId, patchFn) => {
@@ -2143,7 +2160,7 @@ const OrdersTable = ({ onClose }) => {
       <div ref={printAllRef}>
         <div className="overflow-x-auto border rounded-xl">
           <table className="min-w-[2150px] w-full">
-            <thead className="bg-red-600 text-white">
+            <thead className="bg-purple-700 text-white">
               <tr>
                 <th className="p-3">SN</th>
                 <th className="p-3">Order ID</th>
@@ -2327,7 +2344,7 @@ const OrdersTable = ({ onClose }) => {
                               setShipFeeDraft(String(getShipmentFee(order) || ""));
                               fillManualRepairDraft(order, "order");
                             }}
-                            className="bg-red-500 text-white px-3 py-1 rounded text-xs"
+                            className="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1 rounded text-xs"
                           >
                             Tracking / Stage
                           </button>
@@ -2395,7 +2412,7 @@ const OrdersTable = ({ onClose }) => {
                 </div>
                 <button
                   type="button"
-                  className="text-red-500"
+                  className="text-purple-700 hover:text-purple-900"
                   onClick={() => {
                     setSelectedOrder(null);
                     setStageDraft("");
@@ -2409,9 +2426,13 @@ const OrdersTable = ({ onClose }) => {
 
               <div className="px-6 py-4 overflow-y-auto">
                 <div ref={printRef} style={{ textAlign: "center" }}>
-                  <h3>IMPORT WITH BLISS</h3>
-                  <p>0703 338 9736</p>
-                  <p>44 Lumac Street, Satellite Town, Lagos</p>
+                  <h3>CHAREX</h3>
+                  <p style={{ fontSize: "11px", fontStyle: "italic" }}>
+                    Shop Smart. Save More. Smile More.
+                  </p>
+                  <p>+234 706 405 8684</p>
+                  <p>charexempire@gmail.com</p>
+                  <p>No. 44B Lumac Street, Satellite Town, Lagos</p>
 
                   <hr />
 
@@ -2447,11 +2468,23 @@ const OrdersTable = ({ onClose }) => {
                       {selectedOrder.customer?.name || selectedOrder.userName || "Guest"}
                     </p>
                     <p>
-                      <b>Phone:</b> {selectedOrder.customer?.phone || "N/A"}
+                      <b>Phone:</b>{" "}
+                      {selectedOrder.customer?.phone ||
+                        selectedOrder.shippingAddress?.phone ||
+                        "N/A"}
+                    </p>
+
+                    <p>
+                      <b>Email:</b>{" "}
+                      {selectedOrder.customer?.email ||
+                        selectedOrder.userEmail ||
+                        selectedOrder.shippingAddress?.email ||
+                        "N/A"}
                     </p>
                     <p>
                       <b>Address:</b>{" "}
                       {selectedOrder.customer?.address ||
+                        selectedOrder.shippingAddress?.fullAddress ||
                         [
                           selectedOrder.shippingAddress?.address,
                           selectedOrder.shippingAddress?.city,
@@ -2547,7 +2580,7 @@ const OrdersTable = ({ onClose }) => {
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", marginTop: "4px" }}>
-                    <span>Delivery</span>
+                    <span>Delivery / Shipment Fee</span>
                     <span>₦{Number(getShipmentFee(selectedOrder) || 0).toLocaleString()}</span>
                   </div>
 
@@ -2600,7 +2633,7 @@ const OrdersTable = ({ onClose }) => {
 
                   <hr />
 
-                  <p>Thank you for your patronage 🙏</p>
+                  <p>Thank you for shopping with CHAREX.</p>
                 </div>
 
                 <div className="mt-4 flex flex-col gap-3">

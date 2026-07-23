@@ -28,6 +28,58 @@ const InventoryPage = () => {
   const { cookingitems, currentUser, orders } = useMyContext();
   const isAdmin = currentUser?.role === "admin";
 
+  // ------------------------------------------------------------
+  // ✅ CHAREX PRODUCT PATH RESOLVER
+  // Canonical product path:
+  // charex/main/cookingitems/{productId}
+  //
+  // Fallbacks are retained so existing products saved under an older
+  // path can still be restocked, edited, deleted, and synced.
+  // ------------------------------------------------------------
+  const getProductRefCandidates = (productId) => {
+    const id = String(productId || "").trim();
+    if (!id) return [];
+
+    return [
+      {
+        label: "charex/main/cookingitems",
+        ref: doc(db, "charex", "main", "cookingitems", id),
+      },
+      {
+        label: "charex",
+        ref: doc(db, "charex", id),
+      },
+      {
+        label: "cookingitems",
+        ref: doc(db, "cookingitems", id),
+      },
+    ];
+  };
+
+  const resolveExistingProductRef = async (productId, transaction = null) => {
+    const candidates = getProductRefCandidates(productId);
+
+    for (const candidate of candidates) {
+      const snap = transaction
+        ? await transaction.get(candidate.ref)
+        : await getDoc(candidate.ref);
+
+      if (snap.exists()) {
+        return {
+          ref: candidate.ref,
+          snap,
+          pathLabel: candidate.label,
+        };
+      }
+    }
+
+    return {
+      ref: null,
+      snap: null,
+      pathLabel: null,
+    };
+  };
+
   const [searchKeyword, setSearchKeyword] = useState("");
 
   // ✅ NEW: Sales start date filter
@@ -993,12 +1045,23 @@ const InventoryPage = () => {
     }
 
     try {
-      const ref = doc(db, "cookingitems", productId);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        toast.error("Product not found");
+      const resolvedProduct = await resolveExistingProductRef(productId);
+      const ref = resolvedProduct.ref;
+      const snap = resolvedProduct.snap;
+
+      if (!ref || !snap?.exists()) {
+        console.error("Product not found in any supported CHAREX path:", {
+          productId,
+          checkedPaths: getProductRefCandidates(productId).map(
+            (candidate) => candidate.ref.path
+          ),
+        });
+        toast.error(
+          "Product not found. Reload the product list and try again."
+        );
         return false;
       }
+
       const data = snap.data();
 
       const entry = {
@@ -1112,12 +1175,23 @@ const InventoryPage = () => {
     const newQty = Number(quantity || 0);
 
     try {
-      const ref = doc(db, "cookingitems", productId);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        toast.error("Product not found");
+      const resolvedProduct = await resolveExistingProductRef(productId);
+      const ref = resolvedProduct.ref;
+      const snap = resolvedProduct.snap;
+
+      if (!ref || !snap?.exists()) {
+        console.error("Product not found in any supported CHAREX path:", {
+          productId,
+          checkedPaths: getProductRefCandidates(productId).map(
+            (candidate) => candidate.ref.path
+          ),
+        });
+        toast.error(
+          "Product not found. Reload the product list and try again."
+        );
         return;
       }
+
       const data = snap.data();
 
       const oldEntry = (data.restockHistory || []).find((r) => r.id === entryId);
@@ -1257,9 +1331,14 @@ const InventoryPage = () => {
     if (!ok) return;
 
     try {
-      const ref = doc(db, "cookingitems", item.id);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) return;
+      const resolvedProduct = await resolveExistingProductRef(item.id);
+      const ref = resolvedProduct.ref;
+      const snap = resolvedProduct.snap;
+
+      if (!ref || !snap?.exists()) {
+        toast.error("Product not found. Reload and try again.");
+        return;
+      }
 
       const data = snap.data();
 
@@ -1330,8 +1409,8 @@ const InventoryPage = () => {
     return out;
   };
 
-  // ✅ CORRECT: Sync PAID user-orders -> cookingitems inventory (no double-deduct)
-  // Works with your real structure: users/{userId}/orders/{orderId}
+  // ✅ CORRECT: Sync PAID user-orders -> CHAREX products inventory (no double-deduct)
+  // Works with your real structure: charex/main/users/{userId}/orders/{orderId}
   const applyInventoryAdjustments = async () => {
     if (!isAdmin) {
       toast.error("You don't have permission to sync inventory");
@@ -1383,11 +1462,11 @@ const InventoryPage = () => {
 
         try {
           await runTransaction(db, async (tx) => {
-            const orderRef = doc(db, "users", userId, "orders", orderDocId);
+            const orderRef = doc(db, "charex", "main", "users", userId, "orders", orderDocId);
             const orderSnap = await tx.get(orderRef);
 
             if (!orderSnap.exists()) {
-              throw new Error(`Order ${orderDocId} not found under users/${userId}/orders`);
+              throw new Error(`Order ${orderDocId} not found under charex/main/users/${userId}/orders`);
             }
 
             const freshOrder = orderSnap.data();
@@ -1445,14 +1524,25 @@ const InventoryPage = () => {
 
               // Load or prepare product update container
               if (!prodUpdates.has(productBaseId)) {
-                const prodRef = doc(db, "cookingitems", productBaseId);
-                const prodSnap = await tx.get(prodRef);
-                if (!prodSnap.exists()) {
-                  dbgErr("Product no longer exists:", productBaseId);
+                const resolvedProduct = await resolveExistingProductRef(
+                  productBaseId,
+                  tx
+                );
+                const prodRef = resolvedProduct.ref;
+                const prodSnap = resolvedProduct.snap;
+
+                if (!prodRef || !prodSnap?.exists()) {
+                  dbgErr("Product no longer exists in any supported path:", {
+                    productBaseId,
+                    checkedPaths: getProductRefCandidates(productBaseId).map(
+                      (candidate) => candidate.ref.path
+                    ),
+                  });
                   // mark so we don't try updates for this product
                   prodUpdates.set(productBaseId, { skip: true });
                   continue;
                 }
+
                 const prodData = prodSnap.data();
 
                 prodUpdates.set(productBaseId, {
@@ -1772,9 +1862,14 @@ const InventoryPage = () => {
     if (!ok) return;
 
     try {
-      const ref = doc(db, "cookingitems", item.id);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) return;
+      const resolvedProduct = await resolveExistingProductRef(item.id);
+      const ref = resolvedProduct.ref;
+      const snap = resolvedProduct.snap;
+
+      if (!ref || !snap?.exists()) {
+        toast.error("Product not found. Reload and try again.");
+        return;
+      }
 
       const data = snap.data();
 
@@ -2336,9 +2431,15 @@ const InventoryPage = () => {
                 className="px-4 py-2 bg-blue-600 text-white rounded"
                 onClick={async () => {
                   try {
-                    const ref = doc(db, "cookingitems", editingSold.productId);
-                    const snap = await getDoc(ref);
-                    if (!snap.exists()) return;
+                    const resolvedProduct =
+                      await resolveExistingProductRef(editingSold.productId);
+                    const ref = resolvedProduct.ref;
+                    const snap = resolvedProduct.snap;
+
+                    if (!ref || !snap?.exists()) {
+                      toast.error("Product not found. Reload and try again.");
+                      return;
+                    }
 
                     const data = snap.data();
                     const oldEntry = data.soldHistory.find((s) => s.id === editingSold.entryId);

@@ -287,7 +287,7 @@ const Navbar = () => {
       const user = userCredential.user;
 
       await updateProfile(user, { displayName: signUpName });
-      await setDoc(doc(db, "users", user.uid), {
+      await setDoc(doc(db, "charex", "main", "users", user.uid), {
         uid: user.uid,
         name: signUpName,
         email: signUpEmail,
@@ -508,7 +508,7 @@ const Navbar = () => {
 
   const toggleVisibility = async (item) => {
     try {
-      await updateDoc(doc(db, "cookingitems", item.id), {
+      await updateDoc(doc(db, "charex", item.id), {
         available: !item.available,
       });
       toast.info(
@@ -521,7 +521,7 @@ const Navbar = () => {
 
   const confirmDeleteToast = async (item) => {
     if (window.confirm("Are you sure you want to delete this item?")) {
-      await deleteDoc(doc(db, "cookingitems", item.id));
+      await deleteDoc(doc(db, "charex", item.id));
       toast.success("Item deleted");
       setSelectedItem(null);
     }
@@ -648,7 +648,7 @@ const Navbar = () => {
                   }
                 }}
               >
-                <FaUserCircle className="w-7 h-7 text-gray-600 hover:text-blue-600 transition" />
+                <FaUserCircle className="w-7 h-7 text-gray-600 hover:text-purple-600 transition" />
                 <span className="text-xs text-gray-700 mt-1">Account</span>
               </div>
 
@@ -657,7 +657,7 @@ const Navbar = () => {
                 className="relative cursor-pointer text-gray-600"
               >
                 <img src={cartIcon} alt="Cart" className="w-6 h-6" />
-                <span className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full h-5 w-5 flex items-center justify-center text-xs">
+                <span className="absolute -top-2 -right-2 bg-purple-600 text-white rounded-full h-5 w-5 flex items-center justify-center text-xs">
                   {cart.length > 0 ? cart.length : 0}
                 </span>
               </div>
@@ -681,11 +681,11 @@ const Navbar = () => {
                           {userIsAdmin && (
                             <button
                               onClick={() => setShowInbox(true)}
-                              className="text-xs text-blue-600 hover:underline mr-2 flex items-center gap-2"
+                              className="text-xs text-purple-600 hover:underline mr-2 flex items-center gap-2"
                               title="Open Inbox (admin)"
                             >
                               Inbox
-                              <span className="bg-red-500 text-white rounded-full h-5 w-5 flex items-center justify-center text-xs">
+                              <span className="bg-purple-600 text-white rounded-full h-5 w-5 flex items-center justify-center text-xs">
                                 {Array.isArray(notes) ? notes.length : 0}
                               </span>
                             </button>
@@ -741,7 +741,7 @@ const Navbar = () => {
                       {capitalizeWords(item.name)}
                     </h3>
                     <p className="text-sm text-gray-500">{item.category}</p>
-                    <p className="text-sm text-red-600 font-semibold">
+                    <p className="text-sm text-purple-600 font-semibold">
                       ₦
                       {Number(
                         item.priceDiscounted ?? item.priceOriginal ?? 0
@@ -814,14 +814,14 @@ const Navbar = () => {
                     setShowInbox(true);
                     setIsMenuOpen(false);
                   }}
-                  className="relative flex items-center gap-2 text-base uppercase font-medium text-gray-800 hover:text-blue-600 cursor-pointer"
+                  className="relative flex items-center gap-2 text-base uppercase font-medium text-gray-800 hover:text-purple-600 cursor-pointer"
                 >
                   <FaEnvelope size={18} className="text-gray-700" />
                   <span>Inbox</span>
 
                   {/* 🔴 Red badge for message count with left margin */}
                   {Array.isArray(notes) && notes.length > 0 && (
-                    <span className="ml-2 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-md">
+                    <span className="ml-2 bg-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-md">
                       {notes.length}
                     </span>
                   )}
@@ -1003,7 +1003,7 @@ const Navbar = () => {
               Original: ₦
               {Number(selectedItem.priceOriginal ?? 0).toLocaleString()}
             </p>
-            <p className="font-semibold text-red-600 text-lg mb-2">
+            <p className="font-semibold text-purple-600 text-lg mb-2">
               Discount: ₦
               {Number(
                 hasVariants(selectedItem)
@@ -1097,7 +1097,7 @@ const Navbar = () => {
                 className={`px-4 py-2 rounded text-white ${
                   loadingItemId === selectedItem.id
                     ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-red-600 hover:bg-red-700"
+                    : "bg-purple-600 hover:bg-purple-700"
                 }`}
               >
                 {loadingItemId === selectedItem.id
@@ -1232,12 +1232,12 @@ const Navbar = () => {
 
               <div className="flex items-center justify-between mb-4">
                 <label className="flex items-center text-sm text-gray-600">
-                  <input type="checkbox" className="mr-2 accent-red-600" />{" "}
+                  <input type="checkbox" className="mr-2 accent-purple-600" />{" "}
                   Remember me
                 </label>
                 <button
                   type="button"
-                  className={`text-sm text-red-600 hover:underline ${
+                  className={`text-sm text-purple-600 hover:underline ${
                     resetPasswordLoading
                       ? "opacity-60 cursor-not-allowed"
                       : "cursor-pointer"
@@ -1263,7 +1263,7 @@ const Navbar = () => {
                     setShowSignInModal(false);
                     setShowSignUpModal(true);
                   }}
-                  className="text-red-600 hover:underline cursor-pointer"
+                  className="text-purple-600 hover:underline cursor-pointer"
                 >
                   Create one
                 </span>
@@ -1372,7 +1372,7 @@ const Navbar = () => {
                   setShowSignUpModal(false);
                   setShowSignInModal(true);
                 }}
-                className="text-red-600 hover:underline cursor-pointer"
+                className="text-purple-600 hover:underline cursor-pointer"
               >
                 Sign in
               </span>

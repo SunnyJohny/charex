@@ -156,6 +156,23 @@ exports.handler = async (event) => {
 
     const orderPath = String(body?.orderPath || "").trim();
 
+    const firestoreNamespace = String(
+      body?.firestoreNamespace || "charex/main"
+    )
+      .trim()
+      .replace(/^\/+|\/+$/g, "");
+
+    if (firestoreNamespace !== "charex/main") {
+      return {
+        statusCode: 400,
+        body: JSON.stringify({
+          ok: false,
+          message: "Invalid Firestore namespace.",
+          requestId,
+        }),
+      };
+    }
+
     if (markPaid && filteredSuccessful.length) {
       const adminSdk = initFirebaseAdminIfAvailable();
 
@@ -172,7 +189,7 @@ exports.handler = async (event) => {
         };
       }
 
-      // SAFETY GUARD: only accept a canonical users/{uid}/orders/{orderId}
+      // SAFETY GUARD: only accept a canonical charex/main/users/{uid}/orders/{orderId}
       // target. Firebase Admin bypasses client security rules, so the browser
       // must not be allowed to redirect this function to another document.
       if (
@@ -191,7 +208,7 @@ exports.handler = async (event) => {
         };
       }
 
-      const canonicalOrderPath = `users/${userId}/orders/${orderId}`;
+      const canonicalOrderPath = `${firestoreNamespace}/users/${userId}/orders/${orderId}`;
 
       if (orderPath && orderPath !== canonicalOrderPath) {
         return {
@@ -612,6 +629,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({
         ok: true,
         mode,
+        firestoreNamespace,
         paidTotal,
         successful: filteredSuccessful,
         updated,

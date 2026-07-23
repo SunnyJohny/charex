@@ -47,14 +47,57 @@ const VA_EXPIRY_MINUTES = 60; // 60 minutes = 1 hour
 // Set back to false for normal DYNAMIC per-order/shipment virtual accounts.
 const USE_STATIC_VA_FOR_TEST = true;
 
+// ✅ CHAREX FIRESTORE ROOT
+// All reads and writes from this component now stay under:
+// charex/main/users/{uid}/...
+const CHAREX_COLLECTION = "charex";
+const CHAREX_ROOT_DOCUMENT = "main";
+
+const charexUserRef = (uid) =>
+  doc(db, CHAREX_COLLECTION, CHAREX_ROOT_DOCUMENT, "users", uid);
+
+const charexUserOrdersCollection = (uid) =>
+  collection(
+    db,
+    CHAREX_COLLECTION,
+    CHAREX_ROOT_DOCUMENT,
+    "users",
+    uid,
+    "orders",
+  );
+
+const charexUserOrderRef = (uid, orderId) =>
+  doc(
+    db,
+    CHAREX_COLLECTION,
+    CHAREX_ROOT_DOCUMENT,
+    "users",
+    uid,
+    "orders",
+    orderId,
+  );
+
+const charexUserNotesCollection = (uid) =>
+  collection(
+    db,
+    CHAREX_COLLECTION,
+    CHAREX_ROOT_DOCUMENT,
+    "users",
+    uid,
+    "notes",
+  );
+
+const getCharexOrderPath = (uid, orderId) =>
+  `${CHAREX_COLLECTION}/${CHAREX_ROOT_DOCUMENT}/users/${uid}/orders/${orderId}`;
+
 // ✅ local persistence key (per user)
-const getPendingCheckoutCacheKey = (uid) => `pending_checkout_va_${uid}`;
+const getPendingCheckoutCacheKey = (uid) => `charex_pending_checkout_va_${uid}`;
 
 // ✅ local persistence key for last payment result (success/failure)
 // This lets the customer close the site, make a transfer, reload later,
 // and still see whether the payment succeeded or failed.
 const getCheckoutPaymentResultCacheKey = (uid) =>
-  `checkout_payment_result_${uid}`;
+  `charex_checkout_payment_result_${uid}`;
 
 // ✅ Helper: generate random 11-digit BVN (first digit 1–9)
 const generateRandomBvn = () => {
@@ -79,7 +122,7 @@ const ensureBvnForUser = async (userId, shippingAddress = {}) => {
 
   try {
     await setDoc(
-      doc(db, "users", userId),
+      charexUserRef(userId),
       { shippingAddress: updatedAddress },
       { merge: true },
     );
@@ -601,7 +644,7 @@ const CheckoutPage = () => {
 
       // Clear user-level pointer
       await setDoc(
-        doc(db, "users", uid),
+        charexUserRef(uid),
         { pendingOrderId: null, updatedAt: serverTimestamp() },
         { merge: true },
       );
@@ -609,7 +652,7 @@ const CheckoutPage = () => {
       // Optional marker on order doc (does not delete the order)
       if (!keepOrderDoc && orderId) {
         await setDoc(
-          doc(db, "users", uid, "orders", orderId),
+          charexUserOrderRef(uid, orderId),
           {
             updatedAt: serverTimestamp(),
             checkoutState: { pendingVA: false, closedAt: serverTimestamp() },
@@ -706,7 +749,7 @@ const CheckoutPage = () => {
 
     (async () => {
       try {
-        const snap = await getDoc(doc(db, "users", currentUser.uid));
+        const snap = await getDoc(charexUserRef(currentUser.uid));
         if (snap.exists()) {
           const data = snap.data();
           if (data.shippingAddress) {
@@ -754,7 +797,7 @@ const CheckoutPage = () => {
         let orderIdToRestore = "";
 
         // 1) Try user doc pointer first
-        const userSnap = await getDoc(doc(db, "users", uid));
+        const userSnap = await getDoc(charexUserRef(uid));
         const userData = userSnap.exists() ? userSnap.data() || {} : {};
         orderIdToRestore = String(userData?.pendingOrderId || "").trim();
 
@@ -777,13 +820,13 @@ const CheckoutPage = () => {
           return;
         }
 
-        const orderRef = doc(db, "users", uid, "orders", orderIdToRestore);
+        const orderRef = charexUserOrderRef(uid, orderIdToRestore);
         const orderSnap = await getDoc(orderRef);
 
         if (!orderSnap.exists()) {
           try {
             await setDoc(
-              doc(db, "users", uid),
+              charexUserRef(uid),
               { pendingOrderId: null },
               { merge: true },
             );
@@ -808,7 +851,7 @@ const CheckoutPage = () => {
         if (paid) {
           try {
             await setDoc(
-              doc(db, "users", uid),
+              charexUserRef(uid),
               { pendingOrderId: null },
               { merge: true },
             );
@@ -842,7 +885,7 @@ const CheckoutPage = () => {
           persistPendingCheckoutCache({
             orderId: orderIdToRestore,
             orderPath:
-              order?.orderPath || `users/${uid}/orders/${orderIdToRestore}`,
+              order?.orderPath || getCharexOrderPath(uid, orderIdToRestore),
             va: restoredVa,
             mode: "order",
           });
@@ -857,7 +900,7 @@ const CheckoutPage = () => {
           persistPendingCheckoutCache({
             orderId: orderIdToRestore,
             orderPath:
-              order?.orderPath || `users/${uid}/orders/${orderIdToRestore}`,
+              order?.orderPath || getCharexOrderPath(uid, orderIdToRestore),
             mode: "order",
           });
         }
@@ -879,13 +922,7 @@ const CheckoutPage = () => {
 
     (async () => {
       try {
-        const orderRef = doc(
-          db,
-          "users",
-          currentUser.uid,
-          "orders",
-          shipmentOrderId,
-        );
+        const orderRef = charexUserOrderRef(currentUser.uid, shipmentOrderId);
         const snap = await getDoc(orderRef);
         if (!snap.exists()) {
           toast.error("Shipment order not found");
@@ -949,13 +986,7 @@ const CheckoutPage = () => {
 
     (async () => {
       try {
-        const orderRef = doc(
-          db,
-          "users",
-          currentUser.uid,
-          "orders",
-          balanceOrderId,
-        );
+        const orderRef = charexUserOrderRef(currentUser.uid, balanceOrderId);
         const snap = await getDoc(orderRef);
         if (!snap.exists()) {
           toast.error("Balance order not found");
@@ -1020,13 +1051,7 @@ const CheckoutPage = () => {
 
     (async () => {
       try {
-        const ref = doc(
-          db,
-          "users",
-          currentUser.uid,
-          "orders",
-          orderIdForNotes,
-        );
+        const ref = charexUserOrderRef(currentUser.uid, orderIdForNotes);
         const snap = await getDoc(ref);
         if (!snap.exists()) {
           setNoteLocked(false);
@@ -1064,7 +1089,7 @@ const CheckoutPage = () => {
   const handleAddressSaved = async () => {
     if (!currentUser) return;
 
-    const snap = await getDoc(doc(db, "users", currentUser.uid));
+    const snap = await getDoc(charexUserRef(currentUser.uid));
     if (snap.exists()) {
       const data = snap.data();
       if (data.shippingAddress) {
@@ -1155,7 +1180,7 @@ const CheckoutPage = () => {
     try {
       const uid = currentUser.uid;
 
-      await addDoc(collection(db, "users", uid, "notes"), {
+      await addDoc(charexUserNotesCollection(uid), {
         note: note.trim(),
         userId: uid,
         userName:
@@ -1178,7 +1203,7 @@ const CheckoutPage = () => {
       });
 
       await setDoc(
-        doc(db, "users", uid, "orders", orderId),
+        charexUserOrderRef(uid, orderId),
         {
           updatedAt: serverTimestamp(),
           note: { locked: true, text: note.trim(), sentAt: serverTimestamp() },
@@ -1319,8 +1344,8 @@ const CheckoutPage = () => {
     // Generate the ID first, then commit the complete order in one acknowledged
     // Firestore write. The UI never receives an order ID from this function
     // unless the order document itself has been accepted by Firestore.
-    const orderRef = doc(collection(db, "users", uid, "orders"));
-    const orderPath = `users/${uid}/orders/${orderRef.id}`;
+    const orderRef = doc(charexUserOrdersCollection(uid));
+    const orderPath = getCharexOrderPath(uid, orderRef.id);
     const completeOrderData = sanitizeForFirestore({
       ...orderData,
       orderPath,
@@ -1342,7 +1367,7 @@ const CheckoutPage = () => {
 
     try {
       await setDoc(
-        doc(db, "users", uid),
+        charexUserRef(uid),
         {
           pendingOrderId: orderRef.id,
           updatedAt: serverTimestamp(),
@@ -1400,7 +1425,7 @@ const CheckoutPage = () => {
       accountName: `${firstName} ${lastName}`.trim(),
       email: addr.email || currentUser?.email || "",
       phone: addr.phone || "",
-      productType: "ImportWithBliss",
+      productType: "CHAREX",
 
       // ✅ CRITICAL: send this so backend won't default to DYNAMIC
       accountType: resolvedAccountType,
@@ -1439,7 +1464,7 @@ const CheckoutPage = () => {
     expireAt,
     va,
   }) => {
-    const orderDocRef = doc(db, "users", uid, "orders", orderId);
+    const orderDocRef = charexUserOrderRef(uid, orderId);
 
     await setDoc(
       orderDocRef,
@@ -1470,7 +1495,7 @@ const CheckoutPage = () => {
 
     try {
       await setDoc(
-        doc(db, "users", uid),
+        charexUserRef(uid),
         { pendingOrderId: orderId, updatedAt: serverTimestamp() },
         { merge: true },
       );
@@ -1487,13 +1512,13 @@ const CheckoutPage = () => {
 
     if (!savedVa) {
       throw new Error(
-        "VA was generated but could NOT be saved into the ORDER document. Check Firestore rules for users/{uid}/orders/{orderId} update permission.",
+        "VA was generated but could NOT be saved into the ORDER document. Check Firestore rules for charex/main/users/{uid}/orders/{orderId} update permission.",
       );
     }
 
     persistPendingCheckoutCache({
       orderId,
-      orderPath: `users/${uid}/orders/${orderId}`,
+      orderPath: getCharexOrderPath(uid, orderId),
       mode: "order",
       va: {
         vNUBAN: String(va?.vNUBAN || ""),
@@ -1519,13 +1544,13 @@ const CheckoutPage = () => {
     va,
     vatAmount,
   }) => {
-    const orderDocRef = doc(db, "users", uid, "orders", orderId);
+    const orderDocRef = charexUserOrderRef(uid, orderId);
 
     await setDoc(
       orderDocRef,
       {
         updatedAt: serverTimestamp(),
-        orderPath: orderPathMaybe || `users/${uid}/orders/${orderId}`,
+        orderPath: orderPathMaybe || getCharexOrderPath(uid, orderId),
         shipmentPayment: {
           enabled: true,
           amount: Number(amount) || 0,
@@ -1582,13 +1607,13 @@ const CheckoutPage = () => {
     va,
     vatAmount,
   }) => {
-    const orderDocRef = doc(db, "users", uid, "orders", orderId);
+    const orderDocRef = charexUserOrderRef(uid, orderId);
 
     await setDoc(
       orderDocRef,
       {
         updatedAt: serverTimestamp(),
-        orderPath: orderPathMaybe || `users/${uid}/orders/${orderId}`,
+        orderPath: orderPathMaybe || getCharexOrderPath(uid, orderId),
         balancePayment: {
           enabled: true,
           amount: Number(amount) || 0,
@@ -2071,7 +2096,7 @@ const CheckoutPage = () => {
 
       setReconLoading(true);
 
-      const orderRef = doc(db, "users", uid, "orders", orderIdToCheck);
+      const orderRef = charexUserOrderRef(uid, orderIdToCheck);
       const snap = await getDoc(orderRef);
 
       if (!snap.exists()) {
@@ -2081,7 +2106,7 @@ const CheckoutPage = () => {
 
       const order = snap.data() || {};
       const orderPath =
-        order?.orderPath || `users/${uid}/orders/${orderIdToCheck}`;
+        order?.orderPath || getCharexOrderPath(uid, orderIdToCheck);
 
       let vNUBAN = "";
 
@@ -2238,14 +2263,14 @@ const CheckoutPage = () => {
     if (!uid || !orderIdToCheck) return false;
 
     try {
-      const orderRef = doc(db, "users", uid, "orders", orderIdToCheck);
+      const orderRef = charexUserOrderRef(uid, orderIdToCheck);
       const snap = await getDoc(orderRef);
 
       if (!snap.exists()) return false;
 
       const order = snap.data() || {};
       const orderPath =
-        order?.orderPath || `users/${uid}/orders/${orderIdToCheck}`;
+        order?.orderPath || getCharexOrderPath(uid, orderIdToCheck);
 
       const mode = isBalanceMode
         ? "balance"
@@ -2722,13 +2747,7 @@ const CheckoutPage = () => {
 
         // ✅ Re-check order doc to reuse VA (extra safety)
         try {
-          const ref = doc(
-            db,
-            "users",
-            currentUser.uid,
-            "orders",
-            balanceOrderId,
-          );
+          const ref = charexUserOrderRef(currentUser.uid, balanceOrderId);
           const snap = await getDoc(ref);
           if (snap.exists()) {
             const od = { id: balanceOrderId, ...(snap.data() || {}) };
@@ -2797,13 +2816,7 @@ const CheckoutPage = () => {
 
         // ✅ Re-check order doc to reuse VA (extra safety)
         try {
-          const ref = doc(
-            db,
-            "users",
-            currentUser.uid,
-            "orders",
-            shipmentOrderId,
-          );
+          const ref = charexUserOrderRef(currentUser.uid, shipmentOrderId);
           const snap = await getDoc(ref);
           if (snap.exists()) {
             const od = { id: shipmentOrderId, ...(snap.data() || {}) };
@@ -2880,13 +2893,7 @@ const CheckoutPage = () => {
       // without creating duplicate orders or losing the earlier order pointer.
       if (pendingOrderId) {
         try {
-          const existingRef = doc(
-            db,
-            "users",
-            currentUser.uid,
-            "orders",
-            pendingOrderId,
-          );
+          const existingRef = charexUserOrderRef(currentUser.uid, pendingOrderId);
           const existingSnap = await getDoc(existingRef);
 
           if (existingSnap.exists()) {
@@ -2911,7 +2918,7 @@ const CheckoutPage = () => {
                 orderId,
                 orderPath:
                   existingOrder?.orderPath ||
-                  `users/${currentUser.uid}/orders/${orderId}`,
+                  getCharexOrderPath(currentUser.uid, orderId),
                 mode: "order",
               });
               toast.info("Continuing your existing pending order.");
@@ -2944,7 +2951,7 @@ const CheckoutPage = () => {
 
       // ✅ EXTRA SAFETY: if something already wrote VA to this order, reuse it
       try {
-        const ref = doc(db, "users", currentUser.uid, "orders", orderId);
+        const ref = charexUserOrderRef(currentUser.uid, orderId);
         const snap = await getDoc(ref);
         if (snap.exists()) {
           const od = { id: orderId, ...(snap.data() || {}) };
@@ -2959,7 +2966,7 @@ const CheckoutPage = () => {
             setVaExpireAt(existingOrderVa?.expireAt || null);
             persistPendingCheckoutCache({
               orderId,
-              orderPath: `users/${currentUser.uid}/orders/${orderId}`,
+              orderPath: getCharexOrderPath(currentUser.uid, orderId),
               mode: "order",
               va: existingOrderVa,
             });
@@ -2990,7 +2997,7 @@ const CheckoutPage = () => {
 
       persistPendingCheckoutCache({
         orderId,
-        orderPath: `users/${currentUser.uid}/orders/${orderId}`,
+        orderPath: getCharexOrderPath(currentUser.uid, orderId),
         mode: "order",
         va: {
           vNUBAN: String(va?.vNUBAN || ""),
@@ -3089,7 +3096,7 @@ const CheckoutPage = () => {
         <div className="max-w-4xl mx-auto mb-12 relative">
           <div className="absolute top-1/2 left-0 w-full h-1 bg-gray-300 -z-10" />
           <div
-            className="absolute top-1/2 left-0 h-1 bg-red-500 transition-all duration-500"
+            className="absolute top-1/2 left-0 h-1 bg-purple-600 transition-all duration-500"
             style={{ width: progressWidth, transform: "translateY(-50%)" }}
           />
           <div className="flex justify-between items-center">
@@ -3103,7 +3110,7 @@ const CheckoutPage = () => {
                       isCompleted
                         ? "bg-green-500"
                         : isActive
-                          ? "bg-red-500"
+                          ? "bg-purple-600"
                           : "bg-gray-400"
                     } transition`}
                   >
@@ -3223,7 +3230,7 @@ const CheckoutPage = () => {
               </button>
               <button
                 onClick={goToNextStep}
-                className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg font-semibold w-full sm:w-auto transition"
+                className="bg-purple-700 hover:bg-purple-800 text-white px-6 py-3 rounded-lg font-semibold w-full sm:w-auto transition"
               >
                 Next
               </button>
@@ -3382,7 +3389,7 @@ const CheckoutPage = () => {
                     {!isPaymentOnlyMode && (
                       <button
                         onClick={handleCancelPendingPayment}
-                        className="bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded-lg font-semibold transition"
+                        className="bg-purple-100 hover:bg-purple-200 text-purple-700 px-4 py-2 rounded-lg font-semibold transition"
                       >
                         Cancel Pending Payment
                       </button>
@@ -3409,7 +3416,7 @@ const CheckoutPage = () => {
               <textarea
                 id="note"
                 rows="3"
-                className={`w-full border rounded-lg p-3 focus:ring-2 focus:ring-red-400 outline-none ${
+                className={`w-full border rounded-lg p-3 focus:ring-2 focus:ring-purple-400 outline-none ${
                   noteLocked ? "bg-gray-100 text-gray-500" : ""
                 }`}
                 placeholder="Optional: Add any special instruction or note and your phone number..."
@@ -3637,7 +3644,7 @@ const CheckoutPage = () => {
                 {!isPaymentOnlyMode ? (
                   <button
                     onClick={handleCancelPendingPayment}
-                    className="bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded-lg font-semibold transition"
+                    className="bg-purple-100 hover:bg-purple-200 text-purple-700 px-4 py-2 rounded-lg font-semibold transition"
                   >
                     Cancel Pending
                   </button>
@@ -3645,7 +3652,7 @@ const CheckoutPage = () => {
 
                 <button
                   onClick={() => setShowVAModal(false)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold transition"
+                  className="bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg font-semibold transition"
                 >
                   Done
                 </button>

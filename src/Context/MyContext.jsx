@@ -27,6 +27,20 @@ import {
 } from "firebase/auth";
 import { db } from "../firebase";
 
+// ------------------------------------------------------------
+// ✅ CHAREX FIRESTORE PATH HELPERS
+// ------------------------------------------------------------
+// User profile: charex/main/users/{uid}
+// User orders: charex/main/users/{uid}/orders/{orderId}
+const charexUsersCollectionRef = () =>
+  collection(db, "charex", "main", "users");
+
+const charexUserRef = (uid) =>
+  doc(db, "charex", "main", "users", uid);
+
+const charexUserOrdersCollectionRef = (uid) =>
+  collection(db, "charex", "main", "users", uid, "orders");
+
 const MyContext = createContext();
 export const useMyContext = () => useContext(MyContext);
 
@@ -396,7 +410,7 @@ export const MyContextProvider = ({ children }) => {
     orderPath:
       order?.orderPath ||
       (order?.userId && order?.id
-        ? `users/${order.userId}/orders/${order.id}`
+        ? `charex/main/users/${order.userId}/orders/${order.id}`
         : ""),
     orderStatus: order?.orderStatus || "",
     status: order?.status || "",
@@ -670,7 +684,7 @@ export const MyContextProvider = ({ children }) => {
 
       if (u) {
         try {
-          const userRef = doc(db, "users", u.uid);
+          const userRef = charexUserRef(u.uid);
           const snap = await getDoc(userRef);
 
           if (!snap.exists()) {
@@ -721,7 +735,7 @@ export const MyContextProvider = ({ children }) => {
 
   const handleSignUp = async (email, password, name) => {
     const res = await createUserWithEmailAndPassword(auth, email, password);
-    await setDoc(doc(db, "users", res.user.uid), {
+    await setDoc(charexUserRef(res.user.uid), {
       uid: res.user.uid,
       email,
       name,
@@ -738,7 +752,7 @@ export const MyContextProvider = ({ children }) => {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
 
-    const userRef = doc(db, "users", result.user.uid);
+    const userRef = charexUserRef(result.user.uid);
     const snap = await getDoc(userRef);
 
     if (!snap.exists()) {
@@ -936,7 +950,7 @@ export const MyContextProvider = ({ children }) => {
   // ✅ admin loads once on sign-in so dashboard cards display
   // ✅ admin refreshes again when Orders / Payments / Sales opens
   // ✅ cache is only a quick preview; Firestore always replaces it with all orders
-  // ✅ loads every permitted users/{uid}/orders subcollection
+  // ✅ loads every permitted charex/main/users/{uid}/orders subcollection
   // ✅ all results are sorted newest-first so recent orders remain visible
   // -------------------------------------------
 
@@ -975,13 +989,13 @@ export const MyContextProvider = ({ children }) => {
       }
 
       const fetchAllOrders = (async () => {
-        const usersSnap = await getDocs(collection(db, "users"));
+        const usersSnap = await getDocs(charexUsersCollectionRef());
 
         const ordersByUser = await Promise.all(
           usersSnap.docs.map(async (userDoc) => {
             const userId = userDoc.id;
             const ordersSnap = await getDocs(
-              collection(db, "users", userId, "orders"),
+              charexUserOrdersCollectionRef(userId),
             );
 
             return ordersSnap.docs.map((orderDoc) => {
@@ -993,7 +1007,7 @@ export const MyContextProvider = ({ children }) => {
                 userId: orderData?.userId || userId,
                 orderPath:
                   orderData?.orderPath ||
-                  `users/${userId}/orders/${orderDoc.id}`,
+                  `charex/main/users/${userId}/orders/${orderDoc.id}`,
               };
             });
           }),
@@ -1034,7 +1048,7 @@ export const MyContextProvider = ({ children }) => {
     }
 
     const unsubscribe = onSnapshot(
-      collection(db, "users", currentUser.uid, "orders"),
+      charexUserOrdersCollectionRef(currentUser.uid),
       (snapshot) => {
         const userOrders = snapshot.docs.map((docu) => {
           const orderData = docu.data();
