@@ -27,11 +27,16 @@ import {
 } from "firebase/auth";
 import { db } from "../firebase";
 
+
 // ------------------------------------------------------------
 // ✅ CHAREX FIRESTORE PATH HELPERS
 // ------------------------------------------------------------
+// Products: charex/{productId}
 // User profile: charex/main/users/{uid}
 // User orders: charex/main/users/{uid}/orders/{orderId}
+const charexProductsCollectionRef = () =>
+  collection(db, "charex");
+
 const charexUsersCollectionRef = () =>
   collection(db, "charex", "main", "users");
 
@@ -911,7 +916,7 @@ export const MyContextProvider = ({ children }) => {
         }
       }
 
-      const snap = await getDocs(collection(db, "charex"));
+      const snap = await getDocs(charexProductsCollectionRef());
       const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
       setCookingItems(items);

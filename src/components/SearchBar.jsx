@@ -1,36 +1,56 @@
 import React from "react";
 import { FaSearch } from "react-icons/fa";
+import { useMyContext } from "../Context/MyContext";
 
-function SearchBar({ searchQuery, setSearchQuery }) {
+function SearchBar() {
+  const { searchQuery, setSearchQuery } = useMyContext();
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+  };
+
   return (
-    <div className="w-full px-3 mt-2 overflow-visible">
-
+    <div className="mt-2 w-full overflow-visible px-3">
       <form
-        onSubmit={(e) => e.preventDefault()}
-        className="flex items-center border border-gray-400 rounded-full bg-white w-full h-11 shadow-sm px-3"
+        onSubmit={handleSubmit}
+        className="flex h-11 w-full items-center rounded-full border border-[#7b2cbf]/40 bg-white px-3 shadow-sm transition-all duration-200 focus-within:border-[#7b2cbf] focus-within:ring-2 focus-within:ring-[#7b2cbf]/15"
         style={{
-          overflow: "visible", // prevents clipping
-          WebkitOverflowScrolling: "touch", // smoother scroll fix for Safari
+          overflow: "visible",
+          WebkitOverflowScrolling: "touch",
         }}
       >
         <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search Products..."
-          className="flex-grow bg-transparent border-none outline-none text-gray-700 px-2 text-sm placeholder-gray-500"
-          style={{
-            minWidth: 0, // key fix: stops input from expanding infinitely
-          }}
+          type="search"
+          value={searchQuery || ""}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search CHAREX products..."
+          aria-label="Search CHAREX products"
+          className="min-w-0 flex-grow border-none bg-transparent px-2 text-sm text-gray-700 outline-none placeholder:text-gray-400"
         />
 
-        {/* Force icon to always stay visible */}
-        <div
-          className="flex items-center justify-center flex-shrink-0 w-10 h-10"
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={handleClearSearch}
+            aria-label="Clear search"
+            className="mr-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold text-gray-400 transition-colors hover:bg-[#f7f0ff] hover:text-[#7b2cbf]"
+          >
+            ✕
+          </button>
+        )}
+
+        <button
+          type="submit"
+          aria-label="Search"
+          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#7b2cbf] text-white transition-colors duration-200 hover:bg-[#6923a6]"
           style={{ flexBasis: "40px" }}
         >
-          <FaSearch className="text-gray-600 w-5 h-5" />
-        </div>
+          <FaSearch className="h-4 w-4" />
+        </button>
       </form>
     </div>
   );

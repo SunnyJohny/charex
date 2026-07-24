@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   FaHeart,
   FaShoppingCart,
@@ -8,7 +8,6 @@ import {
 } from "react-icons/fa";
 import { useMyContext } from "../Context/MyContext";
 import OrdersTable from "./OrdersTable";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { v4 as uuidv4 } from "uuid";
 
 const BottomNav = () => {
@@ -18,141 +17,268 @@ const BottomNav = () => {
     setFilterCategory,
     showOrdersModal,
     setShowOrdersModal,
+    currentUser,
+    isAdmin,
   } = useMyContext();
 
   const [activeTab, setActiveTab] = useState("all");
   const [visitorId, setVisitorId] = useState(null);
-  const [user, setUser] = useState(null);
+
+  const normalize = (value) =>
+    (value || "")
+      .toString()
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
 
   useEffect(() => {
-    const auth = getAuth();
-    const unsubscribe = onAuthStateChanged(auth, (user) => setUser(user));
-    return unsubscribe;
-  }, []);
+    let storedVisitorId = localStorage.getItem("visitorId");
 
-  useEffect(() => {
-    let vid = localStorage.getItem("visitorId");
-    if (!vid) {
-      vid = uuidv4();
-      localStorage.setItem("visitorId", vid);
+    if (!storedVisitorId) {
+      storedVisitorId = uuidv4();
+      localStorage.setItem("visitorId", storedVisitorId);
     }
-    setVisitorId(vid);
+
+    setVisitorId(storedVisitorId);
   }, []);
 
-  // Debug: log context statusFilter changes
+  /*
+   * Keep the highlighted bottom-navigation tab synchronized
+   * with the actual statusFilter stored in MyContext.
+   */
   useEffect(() => {
-    try {
-      const normalize = (s) => (s || "").toString().toLowerCase().replace(/[^a-z0-9]+/g, "");
-      // console.log("[BottomNav] context statusFilter changed -> raw:", statusFilter, "normalized:", normalize(statusFilter));
-    } catch (err) {
-      // console.error("[BottomNav] statusFilter log error", err);
+    const normalizedFilter = normalize(statusFilter);
+
+    if (normalizedFilter === "available") {
+      setActiveTab("available");
+    } else if (normalizedFilter === "preorder") {
+      setActiveTab("preorder");
+    } else if (normalizedFilter === "wishlist") {
+      setActiveTab("wishlist");
+    } else {
+      setActiveTab("all");
     }
   }, [statusFilter]);
 
-  const handleTabClick = (tab) => {
-    // console.log("[BottomNav] handleTabClick:", tab);
-    setShowOrdersModal(false);
-    setActiveTab(tab);
+  /*
+   * Keep Orders highlighted while its modal is open.
+   */
+  useEffect(() => {
+    if (showOrdersModal) {
+      setActiveTab("orders");
+      return;
+    }
 
+    const normalizedFilter = normalize(statusFilter);
+
+    if (normalizedFilter === "available") {
+      setActiveTab("available");
+    } else if (normalizedFilter === "preorder") {
+      setActiveTab("preorder");
+    } else if (normalizedFilter === "wishlist") {
+      setActiveTab("wishlist");
+    } else {
+      setActiveTab("all");
+    }
+  }, [showOrdersModal, statusFilter]);
+
+  const scrollToProducts = () => {
+    const target = document.getElementById("cookingitems");
+
+    if (!target) return;
+
+    const offset = 80;
+    const top =
+      target.getBoundingClientRect().top + window.scrollY - offset;
+
+    window.scrollTo({
+      top,
+      behavior: "smooth",
+    });
+  };
+
+  const applyProductFilter = (filterValue) => {
+    setShowOrdersModal(false);
+
+    /*
+     * Clear category filtering first so a previous category does not
+     * prevent products from appearing under Available or Pre-Order.
+     */
+    setFilterCategory("");
+
+    /*
+     * Apply one consistent status value.
+     */
+    setStatusFilter(filterValue);
+
+    /*
+     * Scroll after React receives the new filter state.
+     */
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        scrollToProducts();
+      });
+    });
+  };
+
+  const handleTabClick = (tab) => {
     if (tab === "orders") {
+      setActiveTab("orders");
       setShowOrdersModal(true);
       return;
     }
 
-    const target = document.getElementById("cookingitems");
-    if (target) {
-      const offset = 80;
-      const top = target.getBoundingClientRect().top + window.scrollY - offset;
-      window.scrollTo({ top, behavior: "smooth" });
+    if (tab === "available") {
+      setActiveTab("available");
+      applyProductFilter("Available");
+      return;
     }
 
-    const normalize = (s) => (s || "").toString().toLowerCase().replace(/[^a-z0-9]+/g, "");
+    if (tab === "preorder") {
+      setActiveTab("preorder");
+      applyProductFilter("Pre-Order");
+      return;
+    }
 
-    if (tab === "available") {
-      setStatusFilter("Available");
-      setFilterCategory(null);
-      // console.log("[BottomNav] setStatusFilter -> raw: 'Available', normalized:", normalize("Available"));
-    } else if (tab === "preorder") {
-      setStatusFilter("Pre-order");
-      setFilterCategory(null);
-      // console.log("[BottomNav] setStatusFilter -> raw: 'Pre-order', normalized:", normalize("Pre-order"));
-    } else if (tab === "wishlist") {
-      setStatusFilter("Wishlist");
-      setFilterCategory(null);
-      // console.log("[BottomNav] setStatusFilter -> raw: 'Wishlist', normalized:", normalize("Wishlist"));
-    } else if (tab === "all") {
-      setStatusFilter(null);
-      setFilterCategory(null);
-      // console.log("[BottomNav] setStatusFilter -> raw: null");
+    if (tab === "wishlist") {
+      setActiveTab("wishlist");
+      applyProductFilter("Wishlist");
+      return;
+    }
+
+    setActiveTab("all");
+    applyProductFilter("All");
+  };
+
+  const closeOrdersModal = () => {
+    setShowOrdersModal(false);
+
+    const normalizedFilter = normalize(statusFilter);
+
+    if (normalizedFilter === "available") {
+      setActiveTab("available");
+    } else if (normalizedFilter === "preorder") {
+      setActiveTab("preorder");
+    } else if (normalizedFilter === "wishlist") {
+      setActiveTab("wishlist");
+    } else {
+      setActiveTab("all");
     }
   };
 
-  const tabsLeft = [
+  const tabs = [
     {
       id: "orders",
-      label: user?.isAdmin ? "Orders" : "My Orders",
-      icon: <FaClipboardList />,
+      label: isAdmin ? "Orders" : "My Orders",
+      icon: FaClipboardList,
     },
-    { id: "preorder", label: "Pre-Order", icon: <FaShoppingCart /> },
-    { id: "available", label: "Available", icon: <FaCheckCircle /> },
-    { id: "all", label: "All", icon: <FaListUl /> },
+    {
+      id: "preorder",
+      label: "Pre-Order",
+      icon: FaShoppingCart,
+    },
+    {
+      id: "available",
+      label: "Available",
+      icon: FaCheckCircle,
+    },
+    {
+      id: "all",
+      label: "All",
+      icon: FaListUl,
+    },
+    {
+      id: "wishlist",
+      label: "Wishlist",
+      icon: FaHeart,
+    },
   ];
-
-  const tabRight = {
-    id: "wishlist",
-    label: "Wishlist",
-    icon: <FaHeart />,
-  };
 
   return (
     <>
-      {/* Fixed bottom navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-300 z-50">
-        <div className="flex justify-between items-center">
-          {/* Left side buttons */}
-          <div className="flex flex-1">
-            {tabsLeft.map(({ id, label, icon }) => (
+      {/* Fixed Bottom Navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white shadow-[0_-4px_18px_rgba(0,0,0,0.08)]">
+        <div className="mx-auto flex w-full items-stretch justify-between">
+          {tabs.map(({ id, label, icon: Icon }) => {
+            const isActive = activeTab === id;
+
+            return (
               <button
                 key={id}
+                type="button"
                 onClick={() => handleTabClick(id)}
-                className={`relative flex flex-col justify-center items-center flex-1 py-2 ${
-                  activeTab === id ? "text-red-600 bg-red-50" : "text-gray-500"
-                } hover:text-red-500 transition duration-200`}
+                aria-label={label}
+                aria-pressed={isActive}
+                className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 transition-all duration-200 ${
+                  isActive
+                    ? "bg-[#f7f0ff] text-[#7b2cbf]"
+                    : "text-gray-500 hover:bg-[#faf7ff] hover:text-[#7b2cbf]"
+                }`}
               >
-                <div className="relative">
-                  <span className="text-xl">{icon}</span>
-                </div>
-                <span className="text-xs mt-1 font-medium">{label}</span>
-              </button>
-            ))}
-          </div>
+                {isActive && (
+                  <span className="absolute left-1/2 top-0 h-1 w-10 -translate-x-1/2 rounded-b-full bg-[#45a864]" />
+                )}
 
-          {/* Wishlist on the far right */}
-          <button
-            onClick={() => handleTabClick(tabRight.id)}
-            className={`relative flex flex-col justify-center items-center w-20 py-2 ${
-              activeTab === tabRight.id
-                ? "text-red-600 bg-red-50"
-                : "text-gray-500"
-            } hover:text-red-500 transition duration-200 border-l border-gray-200`}
-          >
-            <span className="text-xl">{tabRight.icon}</span>
-            <span className="text-xs mt-1 font-medium">{tabRight.label}</span>
-          </button>
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 ${
+                    isActive
+                      ? "bg-[#7b2cbf] text-white shadow-md"
+                      : "bg-transparent group-hover:bg-[#f4eaff]"
+                  }`}
+                >
+                  <Icon className="text-lg" />
+                </span>
+
+                <span
+                  className={`max-w-full truncate text-[10px] font-semibold sm:text-xs ${
+                    isActive ? "text-[#7b2cbf]" : "text-gray-500"
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </nav>
 
       {/* Orders Modal */}
       {showOrdersModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000]">
-          <div className="bg-white rounded-2xl shadow-2xl w-11/12 max-w-5xl max-h-[90vh] overflow-y-auto relative">
-            <button
-              onClick={() => setShowOrdersModal(false)}
-              className="absolute top-3 right-4 text-gray-600 hover:text-red-600 text-xl font-bold"
-            >
-              ✕
-            </button>
-            <OrdersTable />
+        <div
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              closeOrdersModal();
+            }
+          }}
+        >
+          <div className="relative max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-200 bg-white px-4 py-4 sm:px-6">
+              <div>
+                <h2 className="text-xl font-extrabold text-gray-800 sm:text-2xl">
+                  {isAdmin ? "CHAREX Orders" : "My CHAREX Orders"}
+                </h2>
+
+                <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+                  {currentUser
+                    ? "View and manage your CHAREX order information."
+                    : "Sign in to view your CHAREX orders."}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeOrdersModal}
+                aria-label="Close orders"
+                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#f7f0ff] text-xl font-bold text-[#7b2cbf] transition-colors duration-200 hover:bg-[#7b2cbf] hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-2 sm:p-4">
+              <OrdersTable />
+            </div>
           </div>
         </div>
       )}

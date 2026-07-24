@@ -76,6 +76,8 @@ export default function CookingItems() {
   const [loadingItemId, setLoadingItemId] = useState(null);
   const [tooltipVisible, setTooltipVisible] = useState({});
   const [visibleCount, setVisibleCount] = useState(6);
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [deletingItemId, setDeletingItemId] = useState(null);
 
   // ✅ Local wishlist for guests (NO Firestore writes)
   const [localWishlist, setLocalWishlist] = useState(() => {
@@ -110,6 +112,7 @@ export default function CookingItems() {
     isAdmin,
     filterCategory,
     toggleCart,
+    refreshCookingItems,
   } = useMyContext();
 
   // persist local wishlist
@@ -121,7 +124,18 @@ export default function CookingItems() {
 
   // ✅ FIX: Visitors should NEVER see hidden products.
   // Treat missing "available" as visible.
-  const visibleToVisitor = useCallback((item) => item?.available !== false, []);
+  const visibleToVisitor = useCallback((item) => {
+    const itemStatus = normalize(item?.status);
+
+    // Pre-order products must remain visible even when they are not
+    // immediately available in stock.
+    if (itemStatus === "preorder") {
+      return true;
+    }
+
+    // Normal products remain controlled by the visibility field.
+    return item?.available !== false;
+  }, []);
 
   const baseCookingItems = useMemo(
     () =>
@@ -194,8 +208,6 @@ export default function CookingItems() {
       });
     };
   }, [sizeFiles]);
-console.log("Cloudinary cloud:", process.env.REACT_APP_CLOUDINARY_CLOUD_NAME);
-console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET);
   useEffect(() => {
     const next = {};
     for (const [color, file] of Object.entries(colorFiles || {})) {
@@ -591,11 +603,32 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
     });
   };
 
+  // Refresh Firestore products immediately after every CRUD mutation.
+  // force=true bypasses the ten-minute product cache in MyContext.
+  const refreshProductsAfterMutation = async () => {
+    try {
+      localStorage.removeItem("charex_cookingitems_cache");
+      localStorage.removeItem("charex_cookingitems_cache_time");
+    } catch {}
+
+    if (typeof refreshCookingItems === "function") {
+      await refreshCookingItems(true);
+    }
+  };
+
   // ✅ Cloudinary upload helper for Create React App
   // Firestore stores only the returned secure Cloudinary URL.
   const uploadFileAndGetUrl = async (folder, file) => {
     if (!(file instanceof File)) {
       throw new Error("Please select a valid image file.");
+    }
+
+    if (!file.type?.startsWith("image/")) {
+      throw new Error("Only image files can be uploaded.");
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error("Image size must not exceed 10MB.");
     }
 
     if (!CLOUDINARY_CLOUD_NAME) {
@@ -671,6 +704,8 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
     const safeCategory = category?.toString().trim() || "Uncategorized";
     const safeStatus = status || "Available";
     const safeTrackingStage = trackingStage || "Pending";
+
+    setIsSavingProduct(true);
 
     try {
       const sanitize = (obj) =>
@@ -854,10 +889,36 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
             available: true,
             restockHistory: arrayUnion(restockEntry),
             quantity: increment(totalDelta),
+            updatedAt: serverTimestamp(),
           })
         );
 
+        await refreshProductsAfterMutation();
+
         toast.success(`Restocked existing product by ${totalDelta} units`);
+
+        setNewCookingItem({
+          name: "",
+          description: "",
+          priceOriginal: "",
+          priceDiscounted: "",
+          shipmentFee: "",
+          category: "",
+          sizes: [],
+          colors: [],
+          colorImages: {},
+          sizeImages: {},
+          available: true,
+          status: "Available",
+          trackingStage: "Pending",
+          quantity: 0,
+          restockAmount: 0,
+          image: null,
+        });
+        setEditingCookingItem(null);
+        setColorFiles({});
+        setSizeFiles({});
+        setShowAddModal(false);
         return;
       }
 
@@ -912,6 +973,7 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
         status: safeStatus,
         trackingStage: safeTrackingStage,
         image: mainImageUrl,
+        updatedAt: serverTimestamp(),
       };
 
       if (editingCookingItem) {
@@ -965,6 +1027,12 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
         toast.success("Product Added ✔");
       }
 
+      await refreshProductsAfterMutation();
+
+      if (editingCookingItem && selectedItem?.id === editingCookingItem.id) {
+        setSelectedItem(null);
+      }
+
       setNewCookingItem({
         name: "",
         description: "",
@@ -997,19 +1065,28 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
       toast.error(
         error?.message || "Something went wrong while saving the product."
       );
+    } finally {
+      setIsSavingProduct(false);
     }
   };
 
   // ---------- Delete / Visibility ----------
   const confirmDeleteToast = async (item) => {
-    if (!window.confirm("Are you sure you want to delete this cooking item?"))
-      return;
+    if (!window.confirm("Are you sure you want to delete this product?")) return;
+
+    setDeletingItemId(item.id);
+
     try {
       await deleteDoc(doc(db, ...CHAREX_PRODUCTS_COLLECTION, item.id));
-      toast.success("Cooking Item deleted");
+      await refreshProductsAfterMutation();
+
+      toast.success("Product deleted successfully");
       setSelectedItem(null);
     } catch (err) {
-      toast.error("Failed to delete item");
+      console.error("Product delete error:", err);
+      toast.error(err?.message || "Failed to delete product");
+    } finally {
+      setDeletingItemId(null);
     }
   };
 
@@ -1019,11 +1096,14 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
 
       await updateDoc(doc(db, ...CHAREX_PRODUCTS_COLLECTION, item.id), {
         available: nextAvailable,
+        updatedAt: serverTimestamp(),
       });
 
       setSelectedItem((prev) =>
         prev ? { ...prev, available: nextAvailable } : prev
       );
+
+      await refreshProductsAfterMutation();
 
       toast.info(
         `Product is now ${nextAvailable ? "visible" : "hidden"} to visitors`
@@ -1220,6 +1300,7 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
       await updateDoc(itemRef, {
         wishedBy: alreadyWished ? arrayRemove(userId) : arrayUnion(userId),
         wishes: increment(alreadyWished ? -1 : 1),
+        updatedAt: serverTimestamp(),
       });
 
       // Optimistic UI update (no read)
@@ -1269,20 +1350,25 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
 
   // ---------- Filtering ----------
   const itemsToDisplay = useMemo(() => {
-    return normalize(statusFilter) === "wishlist"
-      ? (baseCookingItems || []).filter((item) => {
-          const signedInWish =
-            currentUser?.uid && (item.wishedBy || []).includes(currentUser.uid);
-          const guestWish = localWishlist.includes(item.id);
-          return signedInWish || guestWish;
-        })
-      : baseFilteredCookingItems && baseFilteredCookingItems.length > 0
-      ? baseFilteredCookingItems
-      : statusFilter
-      ? (baseCookingItems || []).filter(
-          (item) => normalize(item.status) === normalize(statusFilter)
-        )
-      : baseCookingItems || [];
+    const normalizedFilter = normalize(statusFilter);
+
+    if (normalizedFilter === "wishlist") {
+      return (baseCookingItems || []).filter((item) => {
+        const signedInWish =
+          currentUser?.uid && (item.wishedBy || []).includes(currentUser.uid);
+        const guestWish = localWishlist.includes(item.id);
+        return signedInWish || guestWish;
+      });
+    }
+
+    // MyContext already applies status, category, and search filters.
+    // Never fall back to every product when the filtered result is empty.
+    if (normalizedFilter && normalizedFilter !== "all") {
+      return baseFilteredCookingItems || [];
+    }
+
+    // For "All", retain category/search filtering from context.
+    return baseFilteredCookingItems || baseCookingItems || [];
   }, [
     statusFilter,
     baseCookingItems,
@@ -1312,7 +1398,9 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
   };
 
   const openDetail = (item) => {
-    if (!isAdmin && item?.available === false) {
+    const isPreOrder = normalize(item?.status) === "preorder";
+
+    if (!isAdmin && item?.available === false && !isPreOrder) {
       toast.info("This product is currently hidden.");
       return;
     }
@@ -1335,8 +1423,10 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
     try {
       await updateDoc(doc(db, ...CHAREX_PRODUCTS_COLLECTION, selectedItem.id), {
         trackingStage: newStage,
+        updatedAt: serverTimestamp(),
       });
       setSelectedItem((prev) => ({ ...prev, trackingStage: newStage }));
+      await refreshProductsAfterMutation();
       toast.success(`Tracking stage updated to "${newStage}"`);
     } catch (err) {
       toast.error("Failed to update tracking stage");
@@ -2132,9 +2222,16 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
 
                   <button
                     onClick={() => confirmDeleteToast(selectedItem)}
-                    className="flex-1 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition"
+                    disabled={deletingItemId === selectedItem.id}
+                    className={`flex-1 px-4 py-2 rounded text-white transition ${
+                      deletingItemId === selectedItem.id
+                        ? "bg-gray-400 cursor-not-allowed"
+                        : "bg-red-600 hover:bg-red-700"
+                    }`}
                   >
-                    Delete Product
+                    {deletingItemId === selectedItem.id
+                      ? "Deleting..."
+                      : "Delete Product"}
                   </button>
                 </div>
 
@@ -2549,7 +2646,7 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
                         checked={!!newCookingItem.available}
                         onChange={handleInputChange}
                       />{" "}
-                      Available
+                      Visible to Customers
                     </label>
 
                     <select
@@ -2634,9 +2731,20 @@ console.log("Cloudinary preset:", process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET
                     </button>
                     <button
                       onClick={handleSubmitCookingItem}
-                      className="px-4 py-2 bg-purple-700 text-white rounded hover:bg-purple-800"
+                      disabled={isSavingProduct}
+                      className={`px-4 py-2 text-white rounded ${
+                        isSavingProduct
+                          ? "bg-gray-400 cursor-not-allowed"
+                          : "bg-purple-700 hover:bg-purple-800"
+                      }`}
                     >
-                      {editingCookingItem ? "Update" : "Add"}
+                      {isSavingProduct
+                        ? editingCookingItem
+                          ? "Updating..."
+                          : "Adding..."
+                        : editingCookingItem
+                        ? "Update"
+                        : "Add"}
                     </button>
                   </div>
                 </>

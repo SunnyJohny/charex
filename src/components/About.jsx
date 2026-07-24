@@ -116,7 +116,7 @@ const AboutUs = () => {
         {/* Image */}
         <div>
           <img
-            src="/images/IMG-20250930-WA0043.jpg"
+            src="/images/charexaboutimage.jpg"
             alt="About CHAREX"
             className="w-full h-auto rounded-lg shadow-lg object-cover"
           />
