@@ -89,7 +89,7 @@ const FAQ = () => {
   return (
     <section
       id="faq"
-      className="bg-white text-gray-800 py-12 px-5 md:px-20"
+      className=" text-gray-800 py-12 px-5 md:px-20"
     >
       <div className="w-full bg-gradient-to-br from-[#faf7ff] via-white to-[#f4fff7] rounded-2xl shadow-md p-6 md:p-10 lg:p-12">
         <div className="text-center mb-10">

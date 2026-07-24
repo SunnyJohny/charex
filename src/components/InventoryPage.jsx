@@ -2032,7 +2032,7 @@ const InventoryPage = () => {
           </div>
 
           <table className="w-full table-auto border-collapse border border-black">
-            <thead className="bg-red-600 text-white sticky top-0">
+            <thead className="bg-gradient-to-r from-[#4c1d95] via-[#7b2cbf] to-[#45a864] text-white sticky top-0">
               <tr>
                 <th className="border p-1">S/n</th>
                 <th className="border p-1">Name</th>

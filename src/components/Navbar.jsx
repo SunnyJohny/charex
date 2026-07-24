@@ -476,31 +476,63 @@ const Navbar = () => {
   ) => {
     event.preventDefault();
 
+    if (isMenuOpen) {
+      setIsMenuOpen(false);
+    }
+
     if (path === "profile") {
-      setShowSignInModal(true);
+      if (currentUser) {
+        setShowDashboard(true);
+      } else {
+        setShowSignInModal(true);
+      }
+
       return;
     }
 
-    const target =
-      document.getElementById(path);
+    const navigateToSection = () => {
+      const target =
+        document.getElementById(path);
 
-    if (target) {
-      const offset = 100;
+      if (!target) {
+        console.warn(
+          `Navigation target with id "${path}" was not found.`,
+        );
+
+        return;
+      }
+
+      const header =
+        document.querySelector("header");
+
+      const offset =
+        header?.offsetHeight || 100;
 
       const top =
         target.getBoundingClientRect()
           .top +
-        window.scrollY -
+        window.pageYOffset -
         offset;
 
       window.scrollTo({
-        top,
+        top: Math.max(top, 0),
         behavior: "smooth",
       });
 
-      if (isMenuOpen) {
-        setIsMenuOpen(false);
-      }
+      window.history.replaceState(
+        null,
+        "",
+        `#${path}`,
+      );
+    };
+
+    if (isMenuOpen) {
+      window.setTimeout(
+        navigateToSection,
+        300,
+      );
+    } else {
+      navigateToSection();
     }
   };
 
@@ -731,6 +763,10 @@ const Navbar = () => {
     };
 
   const handleLogout = () => {
+    if (isMenuOpen) {
+      setIsMenuOpen(false);
+    }
+
     signOut(auth)
       .then(() =>
         toast.info("Logged out"),
@@ -1290,7 +1326,7 @@ const Navbar = () => {
                             path,
                           )
                         }
-                        className="text-base uppercase text-[#181818] hover:text-orange cursor-pointer"
+                        className="relative pb-1 text-base uppercase text-[#181818] hover:text-[#7b2cbf] cursor-pointer transition-colors duration-300 after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-[#7b2cbf] after:transition-all after:duration-300 hover:after:w-full"
                       >
                         {link}
                       </a>
@@ -1411,12 +1447,19 @@ const Navbar = () => {
                     currentUser
                   ) {
                     return (
-                      <span
+                      <button
                         key="user"
-                        className="text-base uppercase font-semibold flex items-center gap-1"
+                        type="button"
+                        onClick={(event) =>
+                          handleScrollAdjust(
+                            event,
+                            "profile",
+                          )
+                        }
+                        className="relative pb-1 text-base uppercase font-semibold flex items-center gap-1 hover:text-[#7b2cbf] transition-colors duration-300 after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-[#7b2cbf] after:transition-all after:duration-300 hover:after:w-full"
                       >
                         👤 {username}
-                      </span>
+                      </button>
                     );
                   }
 
@@ -1432,7 +1475,7 @@ const Navbar = () => {
                           path,
                         )
                       }
-                      className="text-base uppercase font-medium text-gray-700 hover:text-[#7b2cbf] transition-colors duration-200 cursor-pointer"
+                      className="relative pb-1 text-base uppercase font-medium text-gray-700 hover:text-[#7b2cbf] cursor-pointer transition-colors duration-300 after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-[#7b2cbf] after:transition-all after:duration-300 hover:after:w-full"
                     >
                       {link}
                     </a>
@@ -1450,7 +1493,7 @@ const Navbar = () => {
                         false,
                       );
                     }}
-                    className="relative flex items-center gap-2 text-base uppercase font-medium text-gray-800 hover:text-[#7b2cbf] cursor-pointer"
+                    className="relative flex items-center gap-2 pb-1 text-base uppercase font-medium text-gray-800 hover:text-[#7b2cbf] cursor-pointer transition-colors duration-300 after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-[#7b2cbf] after:transition-all after:duration-300 hover:after:w-full"
                   >
                     <FaEnvelope
                       size={18}

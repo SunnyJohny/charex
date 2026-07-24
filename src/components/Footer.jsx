@@ -43,18 +43,44 @@ const quickLinks = [
   { link: "Contact", path: "contact" },
 ];
 
-const handleScrollAdjust = (e, path) => {
-  e.preventDefault();
+const handleScrollAdjust = (event, path) => {
+  event.preventDefault();
 
   const target = document.getElementById(path);
 
-  if (target) {
-    const offset = 100;
+  if (!target) {
+    console.warn(
+      `Navigation target with id "${path}" was not found.`,
+    );
 
-    window.scrollTo({
-      top: target.offsetTop - offset,
-      behavior: "smooth",
-    });
+    return;
+  }
+
+  const header =
+    document.querySelector("header");
+
+  const offset =
+    header?.offsetHeight || 100;
+
+  const top =
+    target.getBoundingClientRect().top +
+    window.pageYOffset -
+    offset -
+    12;
+
+  window.scrollTo({
+    top: Math.max(top, 0),
+    behavior: "smooth",
+  });
+
+  try {
+    window.history.replaceState(
+      null,
+      "",
+      `#${path}`,
+    );
+  } catch {
+    // Ignore URL update errors.
   }
 };
 
@@ -62,9 +88,7 @@ const Footer = () => {
   return (
     <footer className="bg-gradient-to-r from-[#4c1d95] via-[#6d28d9] to-[#45a864] text-white py-10 px-4">
       <div className="container mx-auto">
-
         <div className="flex flex-col lg:flex-row justify-between items-center gap-10">
-
           {/* Brand */}
           <div className="text-center lg:text-left max-w-md">
             <h2 className="text-3xl font-extrabold tracking-wide">
@@ -93,8 +117,13 @@ const Footer = () => {
                 <li key={path}>
                   <a
                     href={`#${path}`}
-                    onClick={(e) => handleScrollAdjust(e, path)}
-                    className="text-purple-100 hover:text-green-300 transition duration-300"
+                    onClick={(event) =>
+                      handleScrollAdjust(
+                        event,
+                        path,
+                      )
+                    }
+                    className="relative inline-block pb-1 text-purple-100 hover:text-white cursor-pointer transition-colors duration-300 after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:w-full"
                   >
                     {link}
                   </a>
@@ -110,34 +139,38 @@ const Footer = () => {
             </h2>
 
             <div className="flex justify-center lg:justify-end gap-5 text-2xl">
-              {socialMediaLinks.map((social, index) => (
-                <a
-                  key={index}
-                  href={social.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.name}
-                  className="hover:text-green-300 transition duration-300 hover:scale-110"
-                >
-                  {social.icon}
-                </a>
-              ))}
+              {socialMediaLinks.map(
+                (social) => (
+                  <a
+                    key={social.name}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.name}
+                    className="hover:text-green-300 transition duration-300 hover:scale-110"
+                  >
+                    {social.icon}
+                  </a>
+                ),
+              )}
             </div>
 
             <div className="mt-5 text-sm text-purple-100 space-y-1">
               <p>📞 +234 706 405 8684</p>
               <p>📧 charexempire@gmail.com</p>
-              <p>📍 No. 44B Lumac Street, Satellite Town, Lagos</p>
+              <p>
+                📍 No. 44B Lumac Street,
+                Satellite Town, Lagos
+              </p>
             </div>
           </div>
-
         </div>
 
         {/* Bottom Bar */}
         <div className="mt-10 border-t border-purple-300/30 pt-6 text-center">
-
           <p className="text-sm text-purple-100">
-            © {new Date().getFullYear()} <strong>CHAREX</strong>. All Rights Reserved.
+            © {new Date().getFullYear()}{" "}
+            <strong>CHAREX</strong>. All Rights Reserved.
           </p>
 
           <p className="text-xs italic text-green-200 mt-2">
@@ -147,9 +180,7 @@ const Footer = () => {
           <p className="text-xs text-purple-200 mt-2">
             Developed by CHAREX Digital Solutions • +234 803 061 1606
           </p>
-
         </div>
-
       </div>
     </footer>
   );
