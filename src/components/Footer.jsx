@@ -178,7 +178,7 @@ const Footer = () => {
           </p>
 
           <p className="text-xs text-purple-200 mt-2">
-            Developed by CHAREX Digital Solutions • +234 803 061 1606
+            Developed by Jay Global Digital • +234 803 061 1606
           </p>
         </div>
       </div>
