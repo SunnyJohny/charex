@@ -3,6 +3,7 @@ import {
   FaEnvelope,
   FaTiktok,
   FaWhatsapp,
+  FaFacebookF,
 } from "react-icons/fa";
 import { GoLocation } from "react-icons/go";
 
@@ -81,10 +82,10 @@ const Contact = () => {
                 <p className="text-sm text-purple-100 mb-1">Email Address</p>
 
                 <a
-                  href="mailto:charexempire@gmail.com"
+                  href="mailto:PreorderwithCharex@gmail.com"
                   className="text-lg break-all hover:text-[#55d286] hover:underline transition-colors duration-300"
                 >
-                  charexempire@gmail.com
+                  PreorderwithCharex@gmail.com
                 </a>
               </div>
             </div>
@@ -110,16 +111,36 @@ const Contact = () => {
                 <FaTiktok className="text-[#55d286] text-xl" />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-purple-100 mb-1">TikTok</p>
 
                 <a
-                  href="https://www.tiktok.com/@charexempire"
+                  href="https://www.tiktok.com/@preorderwithcharex?_r=1&_t=ZN-98K5IDiaC7q"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-lg break-all hover:text-[#55d286] hover:underline transition-colors duration-300"
+                >
+                  @preorderwithcharex
+                </a>
+              </div>
+            </div>
+
+            {/* Facebook */}
+            <div className="flex items-center">
+              <div className="w-12 h-12 flex items-center justify-center bg-white/15 rounded-full mr-5 flex-shrink-0">
+                <FaFacebookF className="text-[#55d286] text-xl" />
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-sm text-purple-100 mb-1">Facebook</p>
+
+                <a
+                  href="https://www.facebook.com/share/19NPYXYt7e/?mibextid=wwXIfr"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-lg hover:text-[#55d286] hover:underline transition-colors duration-300"
                 >
-                  @charexempire
+                  Follow CHAREX on Facebook
                 </a>
               </div>
             </div>

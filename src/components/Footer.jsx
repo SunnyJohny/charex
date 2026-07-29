@@ -1,37 +1,25 @@
 import React from "react";
 import {
-  FaYoutube,
   FaWhatsapp,
   FaFacebook,
-  FaLinkedin,
   FaTiktok,
 } from "react-icons/fa";
 
 const socialMediaLinks = [
   {
-    name: "YouTube",
-    icon: <FaYoutube />,
-    url: "#",
-  },
-  {
     name: "WhatsApp",
     icon: <FaWhatsapp />,
-    url: "https://wa.me/2347064058684",
+    url: "https://wa.me/2347064058684?text=Hello%20CHAREX%2C%20I%20would%20like%20to%20make%20an%20inquiry.",
   },
   {
     name: "Facebook",
     icon: <FaFacebook />,
-    url: "https://www.facebook.com/share/1EUAfsyZwv/",
-  },
-  {
-    name: "LinkedIn",
-    icon: <FaLinkedin />,
-    url: "#",
+    url: "https://www.facebook.com/share/19NPYXYt7e/?mibextid=wwXIfr",
   },
   {
     name: "TikTok",
     icon: <FaTiktok />,
-    url: "https://www.tiktok.com/@charexempire",
+    url: "https://www.tiktok.com/@preorderwithcharex?_r=1&_t=ZN-98K5IDiaC7q",
   },
 ];
 
@@ -49,18 +37,13 @@ const handleScrollAdjust = (event, path) => {
   const target = document.getElementById(path);
 
   if (!target) {
-    console.warn(
-      `Navigation target with id "${path}" was not found.`,
-    );
-
+    console.warn(`Navigation target with id "${path}" was not found.`);
     return;
   }
 
-  const header =
-    document.querySelector("header");
+  const header = document.querySelector("header");
 
-  const offset =
-    header?.offsetHeight || 100;
+  const offset = header?.offsetHeight || 100;
 
   const top =
     target.getBoundingClientRect().top +
@@ -74,11 +57,7 @@ const handleScrollAdjust = (event, path) => {
   });
 
   try {
-    window.history.replaceState(
-      null,
-      "",
-      `#${path}`,
-    );
+    window.history.replaceState(null, "", `#${path}`);
   } catch {
     // Ignore URL update errors.
   }
@@ -118,10 +97,7 @@ const Footer = () => {
                   <a
                     href={`#${path}`}
                     onClick={(event) =>
-                      handleScrollAdjust(
-                        event,
-                        path,
-                      )
+                      handleScrollAdjust(event, path)
                     }
                     className="relative inline-block pb-1 text-purple-100 hover:text-white cursor-pointer transition-colors duration-300 after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:w-full"
                   >
@@ -139,28 +115,42 @@ const Footer = () => {
             </h2>
 
             <div className="flex justify-center lg:justify-end gap-5 text-2xl">
-              {socialMediaLinks.map(
-                (social) => (
-                  <a
-                    key={social.name}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.name}
-                    className="hover:text-green-300 transition duration-300 hover:scale-110"
-                  >
-                    {social.icon}
-                  </a>
-                ),
-              )}
+              {socialMediaLinks.map((social) => (
+                <a
+                  key={social.name}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.name}
+                  title={social.name}
+                  className="hover:text-green-300 transition duration-300 hover:scale-110"
+                >
+                  {social.icon}
+                </a>
+              ))}
             </div>
 
-            <div className="mt-5 text-sm text-purple-100 space-y-1">
-              <p>📞 +234 706 405 8684</p>
-              <p>📧 charexempire@gmail.com</p>
+            <div className="mt-5 text-sm text-purple-100 space-y-2">
               <p>
-                📍 No. 44B Lumac Street,
-                Satellite Town, Lagos
+                <a
+                  href="tel:+2347064058684"
+                  className="hover:text-green-300 hover:underline transition-colors duration-300"
+                >
+                  📞 +234 706 405 8684
+                </a>
+              </p>
+
+              <p>
+                <a
+                  href="mailto:PreorderwithCharex@gmail.com"
+                  className="break-all hover:text-green-300 hover:underline transition-colors duration-300"
+                >
+                  📧 PreorderwithCharex@gmail.com
+                </a>
+              </p>
+
+              <p>
+                📍 No. 44B Lumac Street, Satellite Town, Lagos, Nigeria
               </p>
             </div>
           </div>

@@ -40,6 +40,9 @@ const Navbar = () => {
   const [showPassword, setShowPassword] =
     useState(false);
 
+  const [showSignUpPassword, setShowSignUpPassword] =
+    useState(false);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -84,6 +87,9 @@ const Navbar = () => {
 
   const [signUpPassword, setSignUpPassword] =
     useState("");
+
+  const [signUpLoading, setSignUpLoading] =
+    useState(false);
 
   const [showDashboard, setShowDashboard] =
     useState(false);
@@ -539,7 +545,57 @@ const Navbar = () => {
   const handleSignUp = async (event) => {
     event.preventDefault();
 
+    const receivedName = signUpName
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const receivedEmail = signUpEmail
+      .trim()
+      .toLowerCase();
+
+    if (!receivedName) {
+      toast.warn(
+        "Please enter your full name.",
+      );
+
+      return;
+    }
+
+    if (receivedName.length < 2) {
+      toast.warn(
+        "Please enter a valid full name.",
+      );
+
+      return;
+    }
+
+    if (!receivedEmail) {
+      toast.warn(
+        "Please enter your email address.",
+      );
+
+      return;
+    }
+
+    if (!signUpPassword) {
+      toast.warn(
+        "Please enter a password.",
+      );
+
+      return;
+    }
+
+    if (signUpPassword.length < 6) {
+      toast.warn(
+        "Password must contain at least 6 characters.",
+      );
+
+      return;
+    }
+
     try {
+      setSignUpLoading(true);
+
       const {
         createUserWithEmailAndPassword,
         updateProfile,
@@ -548,6 +604,7 @@ const Navbar = () => {
       const {
         doc: firestoreDoc,
         setDoc,
+        serverTimestamp,
       } = await import(
         "firebase/firestore"
       );
@@ -558,37 +615,54 @@ const Navbar = () => {
       const userCredential =
         await createUserWithEmailAndPassword(
           auth,
-          signUpEmail,
+          receivedEmail,
           signUpPassword,
         );
 
       const user = userCredential.user;
 
       await updateProfile(user, {
-        displayName: signUpName,
+        displayName: receivedName,
       });
 
-      await setDoc(
+      const userDocumentReference =
         firestoreDoc(
           firestoreDb,
           "charex",
           "main",
           "users",
           user.uid,
-        ),
+        );
+
+      await setDoc(
+        userDocumentReference,
         {
           uid: user.uid,
-          name: signUpName,
-          email: signUpEmail,
+          name: receivedName,
+          displayName: receivedName,
+          email: receivedEmail,
           role: "customer",
-          createdAt: new Date(),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        },
+        {
+          merge: true,
         },
       );
 
+      setCurrentUser({
+        ...user,
+        displayName: receivedName,
+      });
+
       toast.success(
-        "Account created successfully!",
+        `Welcome ${receivedName}! Your account was created successfully.`,
       );
 
+      setSignUpName("");
+      setSignUpEmail("");
+      setSignUpPassword("");
+      setShowSignUpPassword(false);
       setShowSignUpModal(false);
     } catch (error) {
       console.error(
@@ -596,7 +670,51 @@ const Navbar = () => {
         error,
       );
 
-      toast.error(error.message);
+      const errorCode = error?.code;
+
+      if (
+        errorCode ===
+        "auth/email-already-in-use"
+      ) {
+        toast.error(
+          "An account already exists with this email address. Please sign in instead.",
+        );
+      } else if (
+        errorCode ===
+        "auth/invalid-email"
+      ) {
+        toast.error(
+          "Please enter a valid email address.",
+        );
+      } else if (
+        errorCode ===
+        "auth/weak-password"
+      ) {
+        toast.error(
+          "Password must contain at least 6 characters.",
+        );
+      } else if (
+        errorCode ===
+        "auth/network-request-failed"
+      ) {
+        toast.error(
+          "Network error. Please check your internet connection and try again.",
+        );
+      } else if (
+        errorCode ===
+        "permission-denied"
+      ) {
+        toast.error(
+          "The account was created, but Firestore blocked the user profile. Check your Firestore security rules.",
+        );
+      } else {
+        toast.error(
+          error?.message ||
+            "Account creation failed. Please try again.",
+        );
+      }
+    } finally {
+      setSignUpLoading(false);
     }
   };
 
@@ -2330,22 +2448,26 @@ const Navbar = () => {
             >
               <input
                 type="text"
+                name="fullName"
+                id="charex-signup-full-name"
                 placeholder="Full Name"
+                autoComplete="name"
                 className="w-full mb-4 p-2 border border-gray-300 rounded"
                 value={signUpName}
-                onChange={(
-                  event,
-                ) =>
+                onChange={(event) => {
                   setSignUpName(
                     event.target.value,
-                  )
-                }
+                  );
+                }}
                 required
               />
 
               <input
                 type="email"
+                name="email"
+                id="charex-signup-email"
                 placeholder="Email"
+                autoComplete="email"
                 className="w-full mb-4 p-2 border border-gray-300 rounded"
                 value={signUpEmail}
                 onChange={(
@@ -2358,26 +2480,70 @@ const Navbar = () => {
                 required
               />
 
-              <input
-                type="password"
-                placeholder="Password"
-                className="w-full mb-4 p-2 border border-gray-300 rounded"
-                value={signUpPassword}
-                onChange={(
-                  event,
-                ) =>
-                  setSignUpPassword(
-                    event.target.value,
-                  )
-                }
-                required
-              />
+              <div className="relative mb-4">
+                <input
+                  type={
+                    showSignUpPassword
+                      ? "text"
+                      : "password"
+                  }
+                  name="newPassword"
+                  id="charex-signup-password"
+                  placeholder="Password"
+                  autoComplete="new-password"
+                  minLength={6}
+                  className="w-full p-2 pr-11 border border-gray-300 rounded"
+                  value={signUpPassword}
+                  onChange={(
+                    event,
+                  ) =>
+                    setSignUpPassword(
+                      event.target.value,
+                    )
+                  }
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowSignUpPassword(
+                      (current) =>
+                        !current,
+                    )
+                  }
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-xl text-gray-600 hover:text-[#7b2cbf] focus:outline-none"
+                  aria-label={
+                    showSignUpPassword
+                      ? "Hide password"
+                      : "Show password"
+                  }
+                  title={
+                    showSignUpPassword
+                      ? "Hide password"
+                      : "Show password"
+                  }
+                >
+                  {showSignUpPassword ? (
+                    <AiFillEyeInvisible />
+                  ) : (
+                    <AiFillEye />
+                  )}
+                </button>
+              </div>
 
               <button
                 type="submit"
-                className="w-full bg-[#7b2cbf] text-white py-2 rounded hover:bg-[#6923a6] transition duration-200"
+                disabled={signUpLoading}
+                className={`w-full text-white py-2 rounded transition duration-200 ${
+                  signUpLoading
+                    ? "bg-gray-400 cursor-not-allowed"
+                    : "bg-[#7b2cbf] hover:bg-[#6923a6]"
+                }`}
               >
-                Sign Up
+                {signUpLoading
+                  ? "Creating Account..."
+                  : "Sign Up"}
               </button>
             </form>
 

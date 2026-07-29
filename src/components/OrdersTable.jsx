@@ -2431,7 +2431,7 @@ const OrdersTable = ({ onClose }) => {
                     Shop Smart. Save More. Smile More.
                   </p>
                   <p>+234 706 405 8684</p>
-                  <p>charexempire@gmail.com</p>
+                  <p> PreorderwithCharex@gmail.com</p>
                   <p>No. 44B Lumac Street, Satellite Town, Lagos</p>
 
                   <hr />

@@ -66,10 +66,10 @@ const faqData = [
         </a>{" "}
         or send an email to{" "}
         <a
-          href="mailto:charexempire@gmail.com"
+          href="mailto: PreorderwithCharex@gmail.com"
           className="font-bold text-[#7b2cbf] hover:text-[#45a864] hover:underline"
         >
-          charexempire@gmail.com
+           PreorderwithCharex@gmail.com
         </a>
         .
       </span>
